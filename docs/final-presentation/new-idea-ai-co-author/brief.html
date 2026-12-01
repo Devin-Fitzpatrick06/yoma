@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Co-author design brief</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  @page { size: A4; margin: 12mm 13mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--yoma-gray-light); color: var(--yoma-black); font-family: var(--yoma-font-body); font-size: 9pt; line-height: 1.33; }
+  .sheet { max-width: 184mm; margin: 16px auto; background: var(--yoma-white); padding: 10mm 12mm; box-shadow: var(--mock-shadow); }
+  .bar { display: flex; justify-content: space-between; gap: 12px; font-size: 8pt; background: var(--yoma-orange-light); border-left: 4px solid var(--yoma-orange); padding: 4px 8px; margin-bottom: 8px; }
+  .bar a { color: var(--yoma-purple); font-weight: 700; }
+  h1, h2 { font-family: var(--yoma-font-heading); color: var(--yoma-purple); margin: 0; }
+  h1 { font-size: 16pt; margin-bottom: 2px; }
+  h2 { font-size: 10.5pt; margin: 8px 0 3px; padding-bottom: 1px; border-bottom: 1px solid var(--yoma-purple-tint); break-after: avoid; }
+  p { margin: 0 0 4px; }
+  ul, ol { margin: 0 0 4px; padding-left: 16px; }
+  li { margin: 0 0 1px; }
+  table { width: 100%; border-collapse: collapse; margin: 2px 0 5px; font-size: 8.4pt; break-inside: avoid; }
+  th, td { text-align: left; vertical-align: top; padding: 2px 5px; border-bottom: 1px solid var(--yoma-gray); }
+  th { background: var(--yoma-purple-tint); color: var(--yoma-purple); }
+  code { font-size: 8pt; background: var(--yoma-gray-light); padding: 0 2px; border-radius: 2px; }
+  .as { background: var(--yoma-yellow-tint); font-weight: 700; padding: 0 2px; border-radius: 2px; white-space: nowrap; }
+  @media print {
+    body { background: var(--yoma-white); }
+    .sheet { margin: 0; padding: 0; max-width: none; box-shadow: none; }
+    .bar a { display: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+<div class="bar"><span><strong>Concept brief with a mock-up &mdash; not a working build &middot; all names and data are fictional</strong></span><span><a href="index.html">Mock-up screens</a></span></div>
+<h1>Design brief: AI co-author in the Yoma partner portal</h1>
+<p>New idea for GenU · BBS consulting team · 1 December 2026 · Status: concept and mock-up only. Everything named below (Arewa Tech Hub, the Green Jobs Fair, links, people) is <strong>fictional sample data</strong> from the team's shared mock data. Figures marked <strong><span class="as">[assumption]</span></strong> are ours and have not been measured; GenU should replace them.</p>
+<h2>1. Who it is for</h2>
+<ul><li><strong>Partner organisations</strong> that list opportunities on Yoma, especially small ones with no comms staff: an events hub, a six-person solar business, a youth network. Example: <em>Arewa Tech Hub</em> (events partner, Kaduna).</li><li><strong>GenU operations</strong>, who today chase partners about incomplete or broken listings after they go live.</li><li>Indirectly, <strong>young people</strong>, who get listings with a date, a time, a place and a working link.</li></ul>
+<h2>2. How it is done today</h2>
+<p>A partner fills in Yoma's listing form: <strong>8 steps</strong> (General, Details, Rewards, Skills, Keywords, Verification, Credential, Preview). The API's validator requires a title and a summary (150 characters each), a description, type, at least one category, country and language, a start date, an incentive choice, effort (except jobs), and an application deadline for jobs: about 10 required fields.</p>
+<p>Then it is <strong>published with no content review</strong>. An approved partner's listing is public at once; the validator checks only that fields are present and well-formed. Nothing checks that the link opens, the dates are real or the text matches (Ziqi team review of the code, <code>zeki-vs-current-review.md</code>). In Yoma's public catalogue on 24 Nov 2026, <strong>2,211 of 2,411 live learning listings (92%) had no end date</strong> and 15 had no link.</p>
+<h2>3. The time and cost of not having it</h2>
+<table><thead><tr><th></th><th>Today</th><th>With the co-author</th></tr></thead><tbody><tr><td>Partner time per listing</td><td>30 min <strong><span class="as">[assumption]</span></strong></td><td>10 min <strong><span class="as">[assumption]</span></strong></td></tr><tr><td>Partner time per month (500 new listings <strong><span class="as">[assumption]</span></strong>)</td><td>250 h</td><td>83 h: <strong>about 167 hours saved a month</strong></td></tr><tr><td>Missing facts (time, access, link)</td><td>Found by young people, or by GenU after publishing</td><td>Asked before publishing</td></tr><tr><td>GenU follow-up on incomplete listings</td><td>10% of listings × 15 min = 12.5 h a month <strong><span class="as">[assumption]</span></strong></td><td>Lower; not estimated</td></tr></tbody></table>
+<p>Not having it also means fewer listings from small partners who give up on an 8-step form <strong><span class="as">[assumption: no drop-off data exists yet]</span></strong>, and listings that young people cannot act on (no time, no link, no access information).</p>
+<h2>4. The idea in one sentence</h2>
+<p><strong>A partner types one line about their opportunity, and an AI co-author drafts the whole Yoma listing, quoting its source for every field and asking about anything missing, for the partner to check, Ziqi to check, and the partner to publish.</strong></p>
+<p>It answers the use case Yoma scored highest for partners in its AI use-case note (19 Nov 2026): <em>AI-assisted opportunity management (co-author for partners)</em>, 28/30 (summed up in Ziqi's iteration 4 plan as "co-author and check listings before they publish"). Ziqi already built the check; this is the co-author.</p>
+<h2>5. The flow (mock-up screens 1 to 5)</h2>
+<ol><li><strong>Describe it in one line.</strong> <em>"Green jobs fair at our hub on 12 Dec, solar and recycling companies coming, free, bring your CV"</em> and the type (Event).</li><li><strong>AI draft in the listing form.</strong> Yoma's own fields are filled and each is marked <em>Drafted by AI: check this</em>, with the words it came from. Words the AI added that are not in the note (<em>"20-minute CV clinic"</em>, <em>"ages 18 to 35"</em>) are highlighted. Missing facts become <strong>questions</strong>, not guesses: start and end time, step-free access, registration link, venue.</li><li><strong>Partner checks and answers.</strong> Confirms or deletes each highlighted phrase, edits the summary, answers the four questions, sets the reward (20 ZLTO). Rewards and verification are never drafted.</li><li><strong>Ziqi checks before publishing.</strong> Ziqi's existing pre-publish check (rule-based) runs: link works, dates are real, data complete, no fee; one advisory fix (add step-free access under Accessibility). Expected grade B.</li><li><strong>Published.</strong> <em>Kaduna Youth Green Jobs Fair</em> is live with a small note: <em>Drafted with AI, checked by Ziqi, confirmed by partner.</em></li></ol>
+<h2>6. Data it would use</h2>
+<ul><li><strong>Yoma:</strong> the partner's note and chosen type; the organisation profile (name, location, partner type); Yoma's lookup lists (types, categories, countries, languages, the skills list) so the draft only uses values Yoma accepts; the listing form's rules (field lengths, required fields); Ziqi's pre-publish check and grade.</li><li><strong>YoID:</strong> <strong>no young person's data.</strong> The link to YoID is downstream: the skills picked are from the same list YoID credentials use, so a verified completion can later land in a young person's YoID.</li><li><strong>Logged for GenU:</strong> model, tokens, cost and outcome per draft, in Ziqi's existing AI usage log.</li></ul>
+<h2>7. What it would take to build</h2>
+<ul><li><strong>Already built (Ziqi branch):</strong> the pre-publish <em>Ziqi check</em> panel on the listing form, its draft-check endpoint, a switchable AI provider (a free local open model or Claude), per-run token and cost logging, and an empty <em>Draft this for me</em> slot ("Available when AI is configured") behind an <code>ICourseQualityDraftSuggester</code> interface that today suggests only summary, dates and skills from a link.</li><li><strong>New:</strong> extend that interface from "a link" to "a partner's note" and to all text fields; a structured output with a source quote per field and a list of questions; a check that every chosen category or skill exists in Yoma's lists and that every quoted source is really in the note or profile (anything else is highlighted); the <em>Start with one line</em> card, the per-field <em>Drafted by AI</em> markers and the questions panel in the web form; one new Ziqi check (<em>AI text confirmed</em>).</li><li><strong>Effort <span class="as">[assumption]</span>:</strong> about 4 weeks for one API and one web developer, plus 1 week testing on 50 real partner notes with GenU operations, in English first.</li></ul>
+<h2>8. Risks and how the design handles them</h2>
+<table><thead><tr><th>Risk</th><th>Handling</th></tr></thead><tbody><tr><td><strong>Hallucinated facts</strong> (the sample draft itself adds "ages 18 to 35" and a "20-minute CV clinic")</td><td>Every field quotes its source; added words are highlighted; the partner must confirm each one; Ziqi's <em>AI text confirmed</em> check fails while any is unconfirmed.</td></tr><tr><td><strong>AI publishes on its own</strong></td><td>It cannot: the co-author has no save or publish action. Only the partner publishes.</td></tr><tr><td><strong>Wrong but plausible listing goes live</strong></td><td><strong>Ziqi checks the draft before publishing</strong> (links, dates, completeness, fees) and grades it after.</td></tr><tr><td>Partners click through without reading</td><td>Confirmation is per field, not one button; GenU can sample AI-drafted listings in Ziqi's review queue.</td></tr><tr><td>Notes contain personal data (a phone number)</td><td>Strip numbers and emails before the AI call; nothing about young people is sent.</td></tr><tr><td>Cost or provider outage</td><td>The form works without the AI; a local model costs $0 in tokens; monthly cap per partner.</td></tr><tr><td>Notes in Hausa, Yoruba or Pidgin</td><td>English first; test other languages before turning them on.</td></tr></tbody></table>
+<h2>9. Cost per draft</h2>
+<p>Method: token estimate × price per million tokens × monthly volume.</p>
+<ul><li><strong>Tokens per draft <span class="as">[assumption]</span>:</strong> call 1 (draft): about 2,400 in (instructions, Yoma's field rules and lists, the partner profile, the note) and 700 out (fields, quotes, questions). Call 2 (redraft after answers): about 3,200 in and 500 out. <strong>Total about 5,600 in and 1,200 out.</strong> For scale, Ziqi's local model used about 1,100 in and 300 out per course check (8 courses, 28 Nov 2026).</li><li><strong>Volume <span class="as">[assumption]</span>:</strong> <strong>500 new hand-written listings a month</strong> across Yoma partners (imports and partner syncs do not need it). GenU can confirm from opportunity-creation logs; 2,000 a month shown as a high case.</li></ul>
+<table><thead><tr><th>Model (price in / out per million)</th><th>Per draft</th><th>500 a month</th><th>2,000 a month</th></tr></thead><tbody><tr><td>Local open model ($0 / $0)</td><td>$0</td><td>$0 (hosting only)</td><td>$0 (hosting only)</td></tr><tr><td>Claude Haiku 5.5 ($0.10 / $0.50)</td><td>$0.0012</td><td><strong>$0.58</strong></td><td>$2.32</td></tr><tr><td>Claude Sonnet 5.5 ($2 / $10)</td><td>$0.023</td><td>$11.60</td><td>$46.40</td></tr><tr><td>Claude Opus 5.5 ($4 / $20)</td><td>$0.046</td><td>$23.20</td><td>$92.80</td></tr></tbody></table>
+<p>Ziqi's pre-publish check is rule-based and adds no token cost. <strong>Recommendation:</strong> start on Haiku 5.5 (well under $1 a month at the assumed volume) and compare a local open model on the same 50 notes; the model is a configuration switch.</p>
+</main>
+</body>
+</html>

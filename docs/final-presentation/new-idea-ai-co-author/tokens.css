@@ -1,0 +1,40 @@
+/* Yoma design tokens for the AI co-author mock-up.
+   Provenance: copied unchanged from the shared design kit's yoma-tokens.css (SkillLens prototype, app/yoma-tokens.css),
+   which itself copies src/web/src/styles/colors.css and globals.css from Yoma's web app (read 25 Nov 2026).
+   Copied into this folder on 1 Dec 2026 so the mock-up works on its own, offline.
+   Font stacks: Yoma loads Nunito (headings) and Open Sans (body) through Next.js; here they are named first and fall back
+   to system fonts, because the mock-up must open offline.
+   Rule: this is the only file in the folder that holds a colour value. */
+:root {
+  /* colors.css (unchanged values) */
+  --yoma-white: #ffffff;
+  --yoma-white-shade: #f7f7f7;
+  --yoma-black: #020304;
+  --yoma-blue: #4cade9;
+  --yoma-blue-light: #edf6fd;
+  --yoma-blue-dark: #2487c5;
+  --yoma-purple: #41204b;
+  --yoma-purple-light: #8a8fd6;
+  --yoma-purple-dark: #5f65b9;
+  --yoma-purple-soft: #c3a2cd;
+  --yoma-purple-shade: #54365d;
+  --yoma-purple-tint: #e7d4ed;
+  --yoma-pink: #fe4d57;
+  --yoma-orange: #f9ab3e;
+  --yoma-orange-light: #fdeed8;
+  --yoma-green: #387f6a;
+  --yoma-green-light: #e6f5f3;
+  --yoma-yellow-tint: #fae4c6;
+  --yoma-beige: #f7f5eb;
+  --yoma-gray-dark: #545859;
+  --yoma-gray: #dce0e5;
+  --yoma-gray-light: #f3f6fa;
+
+  /* globals.css fonts, with an offline fallback */
+  --yoma-font-heading: "Nunito", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --yoma-font-body: "Open Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Mock-up only: the card shadow Yoma's "shadow-custom" gives, as a token so no colour sits in mockup.css */
+  --mock-shadow: 0 1px 3px rgb(2 3 4 / 0.08), 0 4px 12px rgb(2 3 4 / 0.06);
+  --mock-ai-highlight: var(--yoma-yellow-tint); /* named for its role: text the AI added that is not in the partner's note */
+}

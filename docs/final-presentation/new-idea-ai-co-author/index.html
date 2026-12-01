@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Co-author Mock-up</title>
+<meta name="description" content="Five mock-up screens of an AI co-author in the Yoma partner portal. Not a working build. Fictional sample data.">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .intro { max-width: 1100px; }
+  .intro p { color: var(--yoma-white); font-size: 15px; margin-top: 4px; }
+  .screens { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .screens > li > a { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--yoma-black); padding: 12px; height: 100%; }
+  .screens > li > a:hover { outline: 2px solid var(--yoma-blue); }
+  .screens img { width: 100%; border-radius: 6px; border: 1px solid var(--yoma-gray); }
+  .screens b { font-family: var(--yoma-font-heading); font-size: 16px; }
+  .screens span { color: var(--yoma-gray-dark); font-size: 13px; }
+  .docs { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .docs a { font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="mock-banner" role="note" aria-label="Mock-up notice">
+  <strong>Mock-up &mdash; not a working build &middot; fictional sample data</strong>
+  <span class="step">AI co-author in the partner portal &middot; all screens</span>
+  <nav class="mock-nav" aria-label="Mock-up screens"><a href="1-describe.html">Start at screen 1 &rarr;</a></nav>
+</div>
+<header class="topbar"><span class="wordmark">yoma</span><span class="org-chip">New idea for GenU &middot; BBS consulting team</span></header>
+<div class="band" aria-hidden="true"></div>
+<main class="page">
+  <div class="intro">
+    <h1 class="page-title" style="margin-bottom:0">AI co-author in the partner portal</h1>
+    <p>A partner types one line; the co-author drafts the whole Yoma listing, quotes its source for every field and asks about anything missing. The partner checks it, Ziqi checks it, the partner publishes.</p>
+  </div>
+  <ol class="screens">
+    <li class="card"><a href="1-describe.html"><img src="screen-1-describe.png" alt="Screen 1: the partner types one line and picks Event"><b>1. Describe it in one line</b><span>Arewa Tech Hub types its note and picks the type.</span></a></li>
+    <li class="card"><a href="2-draft.html"><img src="screen-2-draft.png" alt="Screen 2: AI draft in Yoma's listing form with source quotes and four questions"><b>2. AI draft in the listing form</b><span>Each field marked &ldquo;Drafted by AI &mdash; check this&rdquo;; gaps become questions.</span></a></li>
+    <li class="card"><a href="3-confirm.html"><img src="screen-3-confirm.png" alt="Screen 3: every field checked, questions answered"><b>3. Partner checks and answers</b><span>Confirms added phrases, edits the summary, answers four questions.</span></a></li>
+    <li class="card"><a href="4-ziqi-check.html"><img src="screen-4-ziqi-check.png" alt="Screen 4: Ziqi's pre-publish check passes with one optional fix"><b>4. Ziqi checks before publishing</b><span>Links, dates, completeness, fees; one optional fix; only the partner publishes.</span></a></li>
+    <li class="card"><a href="5-published.html"><img src="screen-5-published.png" alt="Screen 5: the published Kaduna Youth Green Jobs Fair listing"><b>5. Published listing</b><span>Live, with &ldquo;Drafted with AI, checked by Ziqi, confirmed by partner&rdquo;.</span></a></li>
+    <li class="card docs">
+      <b style="font-family:var(--yoma-font-heading);font-size:16px">Documents</b>
+      <a href="brief.html">Design brief (prints to 2 A4 pages)</a>
+      <a href="brief.md">Design brief (Markdown)</a>
+      <a href="slides.md">Slide text for the final presentation</a>
+      <p class="src">All organisations, people, listings and links are fictional, from the team's shared mock data (<code>scripts/course-quality-demo/journey/shared-mock-data.json</code>, <code>newIdeas.coAuthor</code>). No AI is called; nothing here talks to a backend.</p>
+    </li>
+  </ol>
+</main>
+</body>
+</html>
