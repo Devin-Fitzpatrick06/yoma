@@ -26,6 +26,7 @@ Everything that decides a result is rules, not AI. The rules are in `rubrics/`.
 | Learner badges | Seven badges from verified completions only (self-reported answers and one-click link completions never earn "Verified skill"). |
 | Pathways (My Yoma) | Goals and stages are configuration: each stage matches courses or impact actions by skills and title patterns, level and length, then picks the best by Ziqi grade and completions. Locks and swaps are replayed. `rubrics/pathway-goals-and-questions.json` |
 | Outcomes and "usually go on to" | Counted from completion records. Hidden below 20 completers, and a next step is named only when at least 5 youth took it. Never a cause or a multiplier. |
+| Path insights (admin) | `/admin/course-quality/insights` (`GET /pathway/insights`): per goal, stage and course, counted from My Yoma step events plus the youth's own Yoma activity after the step reached their path. Every rate from fewer than 20 learners is hidden; a course is "Less engaging than its peers" when its completion rate is more than 15 points under its stage median (at least 3 courses with a rate). Counts only, no youth named. |
 | Fix notes and the draft check's fixes | Generated from the failed checks, in partner wording. |
 
 ## AI (optional; in the demo a free local open model)
@@ -46,6 +47,7 @@ Everything that decides a result is rules, not AI. The rules are in `rubrics/`.
 | --- | --- | --- |
 | 50 demo learners and their activity | Views, starts and completions per course, scaled from each course's live counts, so popularity and completion factors have something to rank. | Demo data only; never shown as named people |
 | Learner feedback ("Did you take it?" answers) | Synthetic survey answers for the grade's feedback factor. | **Not labelled in the interface**: the reviewer's feedback panel shows them like real answers. Say so when presenting, or label them before a wider demo (see LIMITATIONS-AND-NEXT-STEPS.md). |
+| Path insights funnel | Synthetic My Yoma step events (shown, started, completed, swapped) for the 50 demo learners on three goals' paths (marketing 50 learners, data 36, web 24), from `seed/generate-insights-sql.mjs`, replaced on every `start.sh`. Designed with one leakier stage per goal and one less engaging stage-2 course; dated after the learners' other demo activity. On 10 December 2026: marketing loses 55% before stage 3 ("Master the digital channels"), and "Basics of Email Marketing" completes 32% against a stage median of 91%. | A "Demo data" banner on the page (`isSyntheticData` from `Pathway__DemoDataNote`) |
 | Pathway chains | 239 synthetic completions: course → impact action → course, one chain per goal, so "usually go on to" can appear. | "Demo data: synthetic learners" on the card |
 | Outcome figures in the demo | Computed from the synthetic learners above. | The outcome note ends "Demo data: these figures come from synthetic demo learners, not real youth." |
 | 8 named demo courses | Courses 101–108 (ids `c0a7e000-0000-4000-8000-000000000101` to `…108`, `seed/demo-courses.json`) with local stand-in pages (`scripts/course-quality-demo/fixtures/`) used when the real page does not give the expected result, so the walkthrough is repeatable. | Not marked in the course list; the demo's start summary lists them |
@@ -57,7 +59,7 @@ Everything that decides a result is rules, not AI. The rules are in `rubrics/`.
 
 | What | What the youth or admin sees |
 | --- | --- |
-| Drop-off per path step | "Collecting from the pilot". Step events are recorded from now on; no figure is shown until `Pathway:DropOffAvailable` is on and at least 20 youth took a step. |
+| Drop-off per path step (youth and reviewer card) | "Collecting from the pilot". Step events are recorded from now on; no figure is shown until `Pathway:DropOffAvailable` is on and at least 20 youth took a step. Admins see the aggregate on Path insights, which says "Collecting from the pilot" until there are step events. |
 | Employment outcomes | "Unknown" while Yoma has no job completions; never 0%. |
 | ZLTO balance on the My Yoma YoID card | "–" (reading it needs a call to the ZLTO provider on every page view). |
 | v5 credential schemas | Mapping prepared in `docs/work/active/course-quality-judger/data-mapping.md`; schemas pending from Yoma. |
