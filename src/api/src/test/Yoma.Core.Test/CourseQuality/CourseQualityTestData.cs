@@ -23,7 +23,7 @@ namespace Yoma.Core.Test.CourseQuality
       Status = Status.Active,
       URL = "https://courses.example.org/data",
       DateStart = Now.AddDays(-10),
-      DateEnd = Now.AddDays(30),
+      DateEnd = Now.AddYears(5), // far ahead: a fixed end date in the past would make every "current" listing count as ended once the calendar passes it
       DateModified = Now.AddDays(-2),
       CommitmentInterval = TimeIntervalOption.Week,
       CommitmentIntervalCount = 4,
