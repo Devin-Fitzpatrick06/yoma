@@ -18,6 +18,7 @@ export const YOMA_HOME_HREF = "/?home=1";
 /** Plain words for the keys in `answeredFromPreferences`; question ids and preference fields. */
 const PREFERENCE_LABELS: Record<string, string> = {
   goal: "goal",
+  roleLevel: "role level",
   background: "starting point",
   knownSkills: "skills",
   skills: "skills",

@@ -2,8 +2,11 @@ import Link from "next/link";
 import type { MyYoma } from "~/api/models/pathway";
 import { BTN_SECONDARY } from "~/components/Common/buttonStyles";
 import { goalMeta, nextStageLabel, pathProgress } from "~/lib/pathway";
+import { jobsHeading } from "~/lib/pathwayRoleLevel";
+import JobLevelChip from "./JobLevelChip";
 import LearnerBadges from "./LearnerBadges";
 import PathwayCourseRow from "./PathwayCourseRow";
+import WhyThisOrder from "./WhyThisOrder";
 import YoIdSummaryCard from "./YoIdSummaryCard";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -85,6 +88,8 @@ const MyYomaView: React.FC<{
         </p>
       )}
 
+      <WhyThisOrder myYoma={myYoma} />
+
       {/* THE PATH */}
       <ol aria-label="Your path" className="flex flex-col">
         {myYoma.stages.map((stage) => {
@@ -139,12 +144,17 @@ const MyYomaView: React.FC<{
         <li className="relative pl-10">
           <StageDot tone="job">★</StageDot>
           <h3 className="font-nunito text-lg font-black text-black">
-            Apply for jobs
+            {jobsHeading(myYoma.profile.roleLevel)}
           </h3>
           <p className="text-gray-dark mt-0.5 mb-3 text-sm">
             Open roles on Yoma that this path prepares you for
             {country ? ` in ${country}` : ""}.
           </p>
+          {myYoma.jobsNote && (
+            <p className="bg-yellow-tint mb-3 rounded-lg px-3 py-2 text-sm text-black">
+              {myYoma.jobsNote}
+            </p>
+          )}
           {myYoma.jobs.length > 0 ? (
             <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {myYoma.jobs.map((job) => (
@@ -156,6 +166,7 @@ const MyYomaView: React.FC<{
                     <span className="text-sm font-semibold text-black">
                       {job.title}
                     </span>
+                    <JobLevelChip level={job.roleLevel} />
                     <span className="text-gray-dark text-xs">
                       {[job.organizationName, job.countries.join(", ")]
                         .filter(Boolean)

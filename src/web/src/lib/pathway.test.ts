@@ -73,6 +73,7 @@ describe("onboarding answers", () => {
   test("builds the request, mapping the anywhere option to a null country", () => {
     const answers = {
       goal: ["marketing"],
+      roleLevel: [],
       background: ["SomeStudy"],
       knownSkills: ["excel"],
       hoursPerWeek: ["5"],
@@ -91,9 +92,27 @@ describe("onboarding answers", () => {
     );
   });
 
+  test("sends the role level only when a known level is chosen", () => {
+    const answers = {
+      goal: ["marketing"],
+      roleLevel: ["Internship"],
+      background: ["SomeStudy"],
+      knownSkills: [],
+      hoursPerWeek: ["5"],
+      country: ["za"],
+    };
+    assert.equal(toProfileRequest(answers)?.roleLevel, "Internship");
+    assert.equal(
+      "roleLevel" in
+        (toProfileRequest({ ...answers, roleLevel: ["Boss"] }) ?? {}),
+      false,
+    );
+  });
+
   test("an incomplete or unknown answer gives no request", () => {
     const answers = {
       goal: ["marketing"],
+      roleLevel: [],
       background: ["SomeStudy"],
       knownSkills: [],
       hoursPerWeek: ["5"],
@@ -118,6 +137,7 @@ describe("onboarding answers", () => {
     );
     assert.deepEqual(answers, {
       goal: ["web"],
+      roleLevel: [],
       background: ["Degree"],
       knownSkills: ["excel"],
       hoursPerWeek: ["10"],

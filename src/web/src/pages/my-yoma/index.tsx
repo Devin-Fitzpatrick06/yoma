@@ -12,6 +12,7 @@ import {
 import type {
   MyYoma,
   PathwayProfileRequest,
+  PathwayRoleLevel,
   PathwayStepEventType,
 } from "~/api/models/pathway";
 import {
@@ -34,6 +35,10 @@ import { MyYomaShell, MyYomaSignedOut } from "~/components/MyYoma/MyYomaShell";
 import { ApiErrors } from "~/components/Status/ApiErrors";
 import { env } from "~/env.mjs";
 import { answersFromProfile, emptyAnswers } from "~/lib/pathway";
+import {
+  profileRequestWithRoleLevel,
+  withRoleLevelQuestion,
+} from "~/lib/pathwayRoleLevel";
 import { userProfileAtom } from "~/lib/store";
 import type { NextPageWithLayout } from "~/pages/_app";
 import { authOptions } from "~/server/auth";
@@ -102,7 +107,12 @@ const MyYomaSignedIn: React.FC = () => {
     staleTime: Infinity,
     enabled: inFlow,
   });
-  const questions = questionsQuery.data?.questions;
+  // the role-level question after the goal: the API's, or a local stand-in until it sends one
+  const apiQuestions = questionsQuery.data?.questions;
+  const questions = useMemo(
+    () => (apiQuestions ? withRoleLevelQuestion(apiQuestions) : undefined),
+    [apiQuestions],
+  );
   const answeredFromPreferences =
     questionsQuery.data?.answeredFromPreferences ?? [];
 
@@ -151,6 +161,18 @@ const MyYomaSignedIn: React.FC = () => {
       void recordPathwayStepEvent({ opportunityId, event }),
     [],
   );
+  // a path saved before the role-level question: the inline prompt saves the profile with it
+  const onSaveRoleLevel = useCallback(
+    async (level: PathwayRoleLevel) => {
+      if (!myYoma) return;
+      await updatePathwayProfile(
+        profileRequestWithRoleLevel(myYoma.profile, level),
+      );
+      await queryClient.invalidateQueries({ queryKey: PATHWAY_KEY });
+    },
+    [myYoma, queryClient],
+  );
+
   const onChangeAnswers = useCallback(() => {
     saveMutation.reset();
     setAnimateEntrance(false);
@@ -203,6 +225,7 @@ const MyYomaSignedIn: React.FC = () => {
           answeredFromPreferences={answeredFromPreferences}
           initialAnswers={initialAnswers}
           startAt={editing ? "questions" : "intro"}
+          offerPathFinderLink
           yoId={{
             displayName:
               myYoma?.yoId.displayName ??
@@ -260,6 +283,7 @@ const MyYomaSignedIn: React.FC = () => {
           onSwap={onSwap}
           onStepEvent={onStepEvent}
           onChangeAnswers={onChangeAnswers}
+          onSaveRoleLevel={onSaveRoleLevel}
           journeySaved={journeySaved.saved}
         />
       )}

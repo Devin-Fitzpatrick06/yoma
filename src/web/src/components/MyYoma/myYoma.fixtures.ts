@@ -52,6 +52,35 @@ export const QUESTIONS_FIXTURE: PathwayQuestions = {
         },
       ],
     },
+    // final sprint: as the API sends it (after the goal); the page adds a local stand-in otherwise
+    {
+      id: "roleLevel",
+      title: "What level of role are you aiming for?",
+      hint: "We show jobs at this level at the end of your path.",
+      multiSelect: false,
+      options: [
+        {
+          key: "Internship",
+          label: "Internship or learnership",
+          description: "Learn on the job, often your first step into work",
+        },
+        {
+          key: "EntryLevel",
+          label: "Entry-level or trainee",
+          description: "Your first full role, with training on the job",
+        },
+        {
+          key: "Associate",
+          label: "Experienced or associate",
+          description: "You have some work experience to build on",
+        },
+        {
+          key: "Manager",
+          label: "Supervisor or manager",
+          description: "You are ready to lead a team or a shift",
+        },
+      ],
+    },
     {
       id: "background",
       title: "Where are you starting from?",
@@ -215,6 +244,7 @@ export const MY_YOMA_FIXTURE: MyYoma = {
     knownSkillKeys: ["communication"],
     hoursPerWeek: 5,
     countryId: "c-ng",
+    roleLevel: "EntryLevel",
     goalLabel: "Digital marketer",
     countryName: "Nigeria",
     dateCreated: "2026-11-20T09:00:00Z",
@@ -234,6 +264,14 @@ export const MY_YOMA_FIXTURE: MyYoma = {
   totalHours: 58,
   estimatedWeeks: 12,
   completedCourses: 2,
+  // final sprint: one sentence per stage, in stage order
+  orderExplanation: [
+    "Digital skills come first because every later course is online and asks you to write clearly; you already have some, so this stage is short.",
+    "Marketing basics come next: the channel courses in stage 3 apply the marketing mix you learn here.",
+    "The channels come third because entry-level marketing jobs in Nigeria ask for social media and content skills first.",
+    "Measuring and selling come last: interviews ask what your campaigns achieved, which needs the channels before it.",
+  ],
+  jobsNote: null,
   stages: [
     {
       order: 1,
@@ -399,18 +437,21 @@ export const MY_YOMA_FIXTURE: MyYoma = {
       title: "Junior Digital Marketing Associate",
       organizationName: "Paystack",
       countries: ["Nigeria"],
+      roleLevel: "EntryLevel",
     },
     {
       opportunityId: "10000000-0000-4000-8000-000000000002",
-      title: "Social Media Intern",
+      title: "Marketing Trainee",
       organizationName: "Andela",
       countries: ["Nigeria", "Ghana"],
+      roleLevel: "EntryLevel",
     },
     {
       opportunityId: "10000000-0000-4000-8000-000000000003",
       title: "Content Marketing Assistant",
       organizationName: "Flutterwave",
       countries: ["Nigeria"],
+      roleLevel: "EntryLevel",
     },
   ],
   badges: [
@@ -471,6 +512,30 @@ export const MY_YOMA_FIXTURE: MyYoma = {
       progress: 0.25,
     },
   ],
+};
+
+// Final sprint: a path saved before the role-level question and before the API explained the
+// order. The page asks the level inline, "Why this order" is built from the stages, and the jobs
+// carry a mix of levels with the API's fallback note.
+export const MY_YOMA_LEGACY_FIXTURE: MyYoma = {
+  ...MY_YOMA_FIXTURE,
+  profile: { ...MY_YOMA_FIXTURE.profile, roleLevel: null },
+  orderExplanation: undefined,
+  jobsNote:
+    "Not many jobs match your path in Nigeria right now, so this list mixes levels.",
+  jobs: MY_YOMA_FIXTURE.jobs.map((job, i) => ({
+    ...job,
+    roleLevel: i === 2 ? null : job.roleLevel,
+  })),
+};
+
+// Final sprint: aiming for an internship when none is open: the API falls back to the nearest
+// level and says so in `jobsNote`.
+export const MY_YOMA_INTERNSHIP_FIXTURE: MyYoma = {
+  ...MY_YOMA_FIXTURE,
+  profile: { ...MY_YOMA_FIXTURE.profile, roleLevel: "Internship" },
+  jobsNote:
+    "No internships match your path in Nigeria right now, so these are the closest entry-level roles.",
 };
 
 export const PARTNER_BADGE_FIXTURES: PartnerBadge[] = [

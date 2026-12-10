@@ -9,6 +9,7 @@ import type {
   PathwayProfileRequest,
   PathwayQuestion,
 } from "~/api/models/pathway";
+import { isRoleLevel } from "./pathwayRoleLevel";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // "My Yoma": the onboarding answers and the wording the page shows. Pure, so it is unit tested.
@@ -21,6 +22,7 @@ export type OnboardingAnswers = Record<PathwayQuestionId, string[]>;
 
 export const emptyAnswers = (): OnboardingAnswers => ({
   goal: [],
+  roleLevel: [],
   background: [],
   knownSkills: [],
   hoursPerWeek: [],
@@ -86,12 +88,15 @@ export const toProfileRequest = (
     country === undefined
   )
     return null;
+  // the role level is optional: sent only when chosen, so a profile without it stays as it was
+  const roleLevel = answers.roleLevel[0];
   return {
     goalKey,
     background,
     knownSkillKeys: [...answers.knownSkills],
     hoursPerWeek: hours,
     countryId: isAnywhereKey(country) ? null : country,
+    ...(isRoleLevel(roleLevel) ? { roleLevel } : {}),
   };
 };
 
@@ -119,6 +124,7 @@ export const answersFromProfile = (
 
   return {
     goal: keep("goal", [profile.goalKey]),
+    roleLevel: profile.roleLevel ? keep("roleLevel", [profile.roleLevel]) : [],
     background: keep("background", [profile.background]),
     knownSkills: keep("knownSkills", profile.knownSkillKeys),
     hoursPerWeek: keep("hoursPerWeek", [String(profile.hoursPerWeek)]),

@@ -135,7 +135,7 @@ export interface PathwayCourse {
   dropOff: StepDropOff;
   locked: boolean; // pinned by the youth; kept when the path is rebuilt
   // final sprint
-  varietyPick: boolean; // chosen among equally good courses by a per-youth spread; its reason says so
+  varietyPick?: boolean; // chosen among equally good courses by a per-youth spread; its reason says so
 }
 
 export type PathwayStepEventType =
@@ -179,7 +179,7 @@ export interface PathwayJob {
   title: string;
   organizationName: string;
   countries: string[];
-  roleLevel: PathwayRoleLevel | null; // the level the title reads as; null when it says nothing about level
+  roleLevel?: PathwayRoleLevel | null; // the level the title reads as; null when it says nothing about level
 }
 
 export interface YoIdSummary {
@@ -247,6 +247,6 @@ export interface MyYoma {
   // final sprint
   // Set when no job at the youth's level fits the goal and other levels are shown, e.g.
   // "No internships match this goal right now, so these are entry-level roles and other roles."; null otherwise.
-  jobsNote: string | null;
-  orderExplanation: string[]; // one short sentence per stage, in stage order: why the path runs in this order
+  jobsNote?: string | null;
+  orderExplanation?: string[]; // one short sentence per stage, in stage order: why the path runs in this order
 }
