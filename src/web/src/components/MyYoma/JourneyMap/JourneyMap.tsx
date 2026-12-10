@@ -18,6 +18,8 @@ import {
 } from "react-icons/fa";
 import type { PathwayCourse, PathwayStage } from "~/api/models/pathway";
 import { COURSE_QUALITY_DEMO } from "~/components/CourseQuality/DemoViewSwitcher";
+import JobLevelChip from "~/components/MyYoma/JobLevelChip";
+import { destinationKicker, jobsHeading } from "~/lib/pathwayRoleLevel";
 import Confetti, { CONFETTI_MS } from "./Confetti";
 import styles from "./JourneyMap.module.css";
 import {
@@ -619,6 +621,7 @@ const JourneyMap: React.FC<JourneyMapProps> = ({
         />
       );
     } else {
+      const level = myYoma.profile.roleLevel;
       width = "lg:w-80";
       dot = (
         <span
@@ -634,7 +637,7 @@ const JourneyMap: React.FC<JourneyMapProps> = ({
           className={`border-orange bg-orange-light flex flex-1 flex-col gap-2 rounded-2xl border-2 p-4 ${fly}`}
         >
           <p className="text-yellow text-xs font-bold tracking-wide uppercase">
-            First job
+            {destinationKicker(level)}
           </p>
           <h3
             id="journey-end"
@@ -642,11 +645,19 @@ const JourneyMap: React.FC<JourneyMapProps> = ({
           >
             {myYoma.destinationLabel}
           </h3>
+          <h4
+            id="journey-jobs"
+            className="text-sm leading-snug font-bold tracking-normal text-black"
+          >
+            {jobsHeading(level)}
+          </h4>
+          {myYoma.jobsNote && (
+            <p className="text-gray-dark rounded-lg bg-white/70 px-2.5 py-1.5 text-xs leading-snug">
+              {myYoma.jobsNote}
+            </p>
+          )}
           {myYoma.jobs.length > 0 ? (
-            <ul
-              className="flex flex-col gap-2"
-              aria-label="Jobs this path leads to"
-            >
+            <ul className="flex flex-col gap-2" aria-labelledby="journey-jobs">
               {myYoma.jobs.map((job) => (
                 <li key={job.opportunityId}>
                   <Link
@@ -663,6 +674,7 @@ const JourneyMap: React.FC<JourneyMapProps> = ({
                       <span className="text-sm leading-snug font-semibold text-black">
                         {job.title}
                       </span>
+                      <JobLevelChip level={job.roleLevel} />
                       <span className="text-gray-dark text-xs">
                         {[job.organizationName, job.countries.join(", ")]
                           .filter(Boolean)

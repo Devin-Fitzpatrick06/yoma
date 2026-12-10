@@ -24,6 +24,14 @@ export type PathwayBackground =
   | "SomeStudy"
   | "Degree";
 
+// Final sprint (API in parallel; optional until both sides land): the level of role the youth is
+// aiming for. Asked after the goal (question id "roleLevel"); jobs at the end of the path match it.
+export type PathwayRoleLevel =
+  | "Internship"
+  | "EntryLevel"
+  | "Associate"
+  | "Manager";
+
 export interface PathwayOption {
   key: string;
   label: string;
@@ -31,7 +39,13 @@ export interface PathwayOption {
 }
 
 export interface PathwayQuestion {
-  id: "goal" | "background" | "knownSkills" | "hoursPerWeek" | "country";
+  id:
+    | "goal"
+    | "roleLevel"
+    | "background"
+    | "knownSkills"
+    | "hoursPerWeek"
+    | "country";
   title: string;
   hint: string;
   multiSelect: boolean;
@@ -50,6 +64,7 @@ export interface PathwayProfileRequest {
   knownSkillKeys: string[];
   hoursPerWeek: number; // 2 | 5 | 10; the question's option keys are "2", "5", "10"
   countryId: string | null; // null = anywhere; the country question's "anywhere" option has key "anywhere", others the country id
+  roleLevel?: PathwayRoleLevel | null; // final sprint; null or absent on profiles saved before it
 }
 
 export interface PathwayProfile extends PathwayProfileRequest {
@@ -157,6 +172,7 @@ export interface PathwayJob {
   title: string;
   organizationName: string;
   countries: string[];
+  roleLevel?: PathwayRoleLevel | null; // final sprint: the job's level, when known
 }
 
 export interface YoIdSummary {
@@ -221,4 +237,7 @@ export interface MyYoma {
   // iteration 4
   startLabel: string; // the map's start, e.g. "Finished school · Nigeria"
   destinationLabel: string; // the map's end, e.g. "Your first digital marketing job"
+  // final sprint (optional until the API lands)
+  orderExplanation?: string[]; // "Why this order": one sentence per stage, in stage order
+  jobsNote?: string | null; // e.g. no jobs at the youth's level, so the nearest level is shown
 }

@@ -4,6 +4,7 @@ import type { PathwayCourse } from "~/api/models/pathway";
 import GradeChip from "~/components/CourseQuality/GradeChip";
 import { COURSE_QUALITY_DEMO } from "~/components/CourseQuality/DemoViewSwitcher";
 import { asCourseGrade, outcomeLines } from "~/lib/pathway";
+import { whyHere } from "~/lib/pathwayOrder";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // One course on the path: its number, what it adds, why it sits here, Zeki's grade, the youth's
@@ -21,6 +22,7 @@ const PathwayCourseRow: React.FC<{ course: PathwayCourse; number: number }> = ({
 }) => {
   const grade = asCourseGrade(course.grade);
   const outcomes = outcomeLines(course.outcome);
+  const reason = whyHere(course.reason);
   const done = course.status === "Completed";
   const status = course.status === "NotStarted" ? null : STATUS[course.status];
   const titleId = `pathway-course-${course.opportunityId}`;
@@ -84,8 +86,10 @@ const PathwayCourseRow: React.FC<{ course: PathwayCourse; number: number }> = ({
             Adds <b className="text-purple">{course.skillsAdded.join(", ")}</b>
           </p>
         )}
-        {course.reason && (
-          <p className="text-gray-dark text-sm">{course.reason}</p>
+        {reason && (
+          <p className="text-gray-dark text-sm">
+            <b className="text-black">Why here:</b> {reason}
+          </p>
         )}
 
         {(outcomes.length > 0 || course.dropOffFlag) && (

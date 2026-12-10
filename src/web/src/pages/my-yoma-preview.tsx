@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type ReactElement } from "react";
 import type {
   MyYoma,
   PathwayCourse,
+  PathwayProfileRequest,
   PathwayStepEventType,
 } from "~/api/models/pathway";
 import MainLayout from "~/components/Layout/Main";
@@ -20,6 +21,8 @@ import {
 } from "~/components/MyYoma/JourneyMap/journeyMap.fixtures";
 import {
   MY_YOMA_FIXTURE,
+  MY_YOMA_INTERNSHIP_FIXTURE,
+  MY_YOMA_LEGACY_FIXTURE,
   PARTNER_BADGE_FIXTURES,
   QUESTIONS_FIXTURE,
   QUESTIONS_FROM_PREFERENCES_FIXTURE,
@@ -31,6 +34,7 @@ import PartnerBadgeCard from "~/components/MyYoma/PartnerBadgeCard";
 import PathwayOnboarding from "~/components/MyYoma/PathwayOnboarding";
 import { env } from "~/env.mjs";
 import { answersFromProfile, emptyAnswers } from "~/lib/pathway";
+import { withRoleLevelQuestion } from "~/lib/pathwayRoleLevel";
 import type { NextPageWithLayout } from "~/pages/_app";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -40,6 +44,11 @@ import type { NextPageWithLayout } from "~/pages/_app";
 // `?view=onboarding` the first visit (preferences already answered time and skills), then the map;
 // `?view=questions` the plain slides with every question; `?view=path` the iteration-3 path;
 // `?view=partner` the partner badges; `?view=map` the journey map alone (lock, swap, celebration).
+// Final sprint: `?view=pathfinder` the first visit with every question, starting with "Link
+// PathFinder" (mock-up; Halima's number is in the form's hint); `?view=onboarding` offers it too;
+// `?view=legacy` a path saved without a role level (inline prompt, "Why this order" built from the
+// stages, mixed job levels and a jobs note); `?view=internship` an internship aim with the API's
+// fallback note. `?view=journey` shows the answers the last preview save sent.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const getServerSideProps: GetServerSideProps = async () => {
@@ -56,21 +65,35 @@ export const getServerSideProps: GetServerSideProps = async () => {
 
 type View =
   | "onboarding"
+  | "pathfinder"
   | "questions"
   | "edit"
   | "journey"
+  | "legacy"
+  | "internship"
   | "path"
   | "partner"
   | "map";
 
 const VIEWS: View[] = [
   "onboarding",
+  "pathfinder",
   "questions",
   "journey",
+  "legacy",
+  "internship",
   "path",
   "partner",
   "map",
 ];
+
+/** The path each map view starts from. */
+const mapFixtureFor = (view: View): MyYoma =>
+  view === "legacy"
+    ? MY_YOMA_LEGACY_FIXTURE
+    : view === "internship"
+      ? MY_YOMA_INTERNSHIP_FIXTURE
+      : MY_YOMA_FIXTURE;
 
 /** The preview's stand-in for saving: a short wait, as the API would take. */
 const SAVE_MS = 600;
@@ -166,14 +189,21 @@ const MyYomaPreview: NextPageWithLayout = () => {
   const [saving, setSaving] = useState(false);
   const [ready, setReady] = useState(false);
   const [myYoma, setMyYoma] = useState(MY_YOMA_FIXTURE);
+  // the last "saved" answers, shown above the map so a check can see the one save call's body
+  const [savedRequest, setSavedRequest] =
+    useState<PathwayProfileRequest | null>(null);
 
   useEffect(() => {
     const requested = router.query.view;
-    if (typeof requested === "string" && VIEWS.includes(requested as View))
+    if (typeof requested === "string" && VIEWS.includes(requested as View)) {
       setView(requested as View);
+      // each map view starts from its own path (set in the same render, so the view mounts with it)
+      setMyYoma(mapFixtureFor(requested as View));
+    }
   }, [router.query.view]);
 
-  const fakeSave = () => {
+  const fakeSave = (request: PathwayProfileRequest) => {
+    setSavedRequest(request);
     setSaving(true);
     setReady(false);
     window.setTimeout(() => {
@@ -184,9 +214,26 @@ const MyYomaPreview: NextPageWithLayout = () => {
 
   const journey = (
     <MyYomaShell stage="path">
+      {savedRequest && view === "journey" && (
+        <p
+          data-preview-saved=""
+          className="text-gray-dark mx-auto mb-3 w-full max-w-7xl text-xs break-words"
+        >
+          Preview: saved answers {JSON.stringify(savedRequest)}
+        </p>
+      )}
       <MyYomaMapView
+        key={view}
         myYoma={myYoma}
         animateEntrance={true}
+        onSaveRoleLevel={async (roleLevel) => {
+          await wait(SAVE_MS);
+          setMyYoma((current) => ({
+            ...current,
+            profile: { ...current.profile, roleLevel },
+            jobsNote: null,
+          }));
+        }}
         onLock={async (id, locked) =>
           setMyYoma((current) => ({
             ...current,
@@ -230,7 +277,7 @@ const MyYomaPreview: NextPageWithLayout = () => {
             onChangeAnswers={() => setView("edit")}
           />
         </MyYomaShell>
-      ) : view === "journey" ? (
+      ) : view === "journey" || view === "legacy" || view === "internship" ? (
         journey
       ) : view === "questions" ? (
         <MyYomaShell stage="onboarding">
@@ -244,10 +291,17 @@ const MyYomaPreview: NextPageWithLayout = () => {
         <MyYomaShell stage="firstVisit">
           <FirstVisitFlow
             key={view}
-            questions={QUESTIONS_FROM_PREFERENCES_FIXTURE.questions}
+            questions={withRoleLevelQuestion(
+              view === "pathfinder"
+                ? QUESTIONS_FIXTURE.questions
+                : QUESTIONS_FROM_PREFERENCES_FIXTURE.questions,
+            )}
             answeredFromPreferences={
-              QUESTIONS_FROM_PREFERENCES_FIXTURE.answeredFromPreferences
+              view === "pathfinder"
+                ? []
+                : QUESTIONS_FROM_PREFERENCES_FIXTURE.answeredFromPreferences
             }
+            offerPathFinderLink
             initialAnswers={
               view === "edit"
                 ? answersFromProfile(
@@ -258,7 +312,10 @@ const MyYomaPreview: NextPageWithLayout = () => {
             }
             startAt={view === "edit" ? "questions" : "intro"}
             yoId={{
-              displayName: MY_YOMA_FIXTURE.yoId.displayName,
+              displayName:
+                view === "pathfinder"
+                  ? "Halima Y."
+                  : MY_YOMA_FIXTURE.yoId.displayName,
               completedOpportunities:
                 MY_YOMA_FIXTURE.yoId.completedOpportunities,
             }}

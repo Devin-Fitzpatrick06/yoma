@@ -8,6 +8,7 @@ import type {
   PartnerBadge,
   PathwayCourse,
   PathwayHealth,
+  PathwayOption,
   PathwayProfile,
   PathwayProfileRequest,
   PathwayQuestions,
@@ -23,12 +24,27 @@ import type {
 const isNotFound = (error: unknown) =>
   axios.isAxiosError(error) && error.response?.status === 404;
 
+// An option as the API may send it: `key`, or `value` (the role-level question's spelling in the
+// final-sprint brief). Both become `key`, so the slides never see the difference.
+type RawPathwayOption = Partial<PathwayOption> & { value?: string };
+
+const normaliseOption = (option: RawPathwayOption): PathwayOption => ({
+  key: option.key ?? option.value ?? "",
+  label: option.label ?? option.key ?? option.value ?? "",
+  description: option.description ?? null,
+});
+
 /** The onboarding questions and their options (anonymous). */
 export const getPathwayQuestions = async (): Promise<PathwayQuestions> => {
   const instance = await ApiClient;
   const { data } = await instance.get<PathwayQuestions>("/pathway/questions");
   return {
-    questions: data?.questions ?? [],
+    questions: (data?.questions ?? []).map((question) => ({
+      ...question,
+      options: (question.options ?? []).map((option) =>
+        normaliseOption(option as RawPathwayOption),
+      ),
+    })),
     answeredFromPreferences: data?.answeredFromPreferences ?? [],
   };
 };

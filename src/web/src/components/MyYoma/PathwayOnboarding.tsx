@@ -10,6 +10,7 @@ import {
   toggleOption,
   toProfileRequest,
   type OnboardingAnswers,
+  type PathwayQuestionId,
 } from "~/lib/pathway";
 import {
   hiddenQuestionIds,
@@ -41,6 +42,15 @@ const PathwayOnboarding: React.FC<{
   onBackFromFirst?: () => void;
   /** a save failure, shown above the buttons */
   error?: React.ReactNode;
+  /**
+   * Answers that came from elsewhere (a linked PathFinder plan): `skip` lists the questions left
+   * out of the slides (back with "Edit"); `ids` the slides that show the `label` tag.
+   */
+  importedFrom?: {
+    label: string;
+    ids: PathwayQuestionId[];
+    skip: PathwayQuestionId[];
+  };
 }> = ({
   questions,
   answeredFromPreferences = [],
@@ -50,6 +60,7 @@ const PathwayOnboarding: React.FC<{
   onCancel,
   onBackFromFirst,
   error,
+  importedFrom,
 }) => {
   const [answers, setAnswers] = useState(initialAnswers);
   const [showAll, setShowAll] = useState(false);
@@ -61,16 +72,22 @@ const PathwayOnboarding: React.FC<{
 
   // which slides to show is fixed by the answers the flow started with, so a slide never
   // disappears while the youth is answering it
-  const asked = useMemo(
-    () =>
-      questionsToAsk(
-        questions,
-        answeredFromPreferences,
-        initialAnswers,
-        showAll,
-      ),
-    [questions, answeredFromPreferences, initialAnswers, showAll],
-  );
+  const skip = importedFrom?.skip;
+  const asked = useMemo(() => {
+    const list = questionsToAsk(
+      questions,
+      answeredFromPreferences,
+      initialAnswers,
+      showAll,
+    );
+    return showAll || !skip?.length
+      ? list
+      : list.filter((q) => !skip.includes(q.id));
+  }, [questions, answeredFromPreferences, initialAnswers, showAll, skip]);
+  const importedSummary =
+    !showAll && importedFrom && importedFrom.skip.length > 0
+      ? preferencesSummary(importedFrom.skip)
+      : null;
   const hidden = useMemo(
     () =>
       showAll
@@ -183,6 +200,20 @@ const PathwayOnboarding: React.FC<{
         </p>
       )}
 
+      {importedSummary && importedFrom && (
+        <p className="bg-blue-light text-blue-dark mb-4 rounded-lg px-3 py-2 text-xs md:text-sm">
+          {importedFrom.label}: {importedSummary}.{" "}
+          <button
+            type="button"
+            onClick={onShowAll}
+            className="focus-visible:outline-purple rounded font-semibold underline underline-offset-2 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            Edit
+            <span className="sr-only"> these answers too</span>
+          </button>
+        </p>
+      )}
+
       {/* the slide: keyed by question, so it slides in afresh on every step */}
       <div
         key={`${question.id}-${showAll ? "all" : "asked"}`}
@@ -198,6 +229,14 @@ const PathwayOnboarding: React.FC<{
         </h2>
         <p id={hintId} className="text-gray-dark mt-1 mb-5 text-sm">
           {question.hint}
+          {importedFrom?.ids.includes(question.id) && (
+            <>
+              {" "}
+              <span className="bg-blue-light text-blue-dark inline-block rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap">
+                {importedFrom.label}
+              </span>
+            </>
+          )}
         </p>
 
         <div

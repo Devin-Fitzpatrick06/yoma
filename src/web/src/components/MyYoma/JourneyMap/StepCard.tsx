@@ -12,6 +12,7 @@ import {
 import type { PathwayCourse, PathwayStepType } from "~/api/models/pathway";
 import GradeChip from "~/components/CourseQuality/GradeChip";
 import { asCourseGrade, percent } from "~/lib/pathway";
+import { whyHere } from "~/lib/pathwayOrder";
 import styles from "./JourneyMap.module.css";
 import {
   dropOffLine,
@@ -93,6 +94,7 @@ const StepCard: React.FC<{
   const typeLabel = STEP_TYPE_LABELS[course.type] ?? "Course";
   const titleId = `journey-step-${course.opportunityId}`;
   const next = topNextSteps(course.usuallyNext);
+  const reason = whyHere(course.reason);
 
   return (
     <article
@@ -180,8 +182,10 @@ const StepCard: React.FC<{
           Adds <b className="text-purple">{course.skillsAdded.join(", ")}</b>
         </p>
       )}
-      {course.reason && (
-        <p className="text-gray-dark text-sm leading-snug">{course.reason}</p>
+      {reason && (
+        <p className="text-gray-dark text-sm leading-snug">
+          <b className="text-black">Why here:</b> {reason}
+        </p>
       )}
 
       {next.length > 0 && (

@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   PathwayProfileRequest,
   PathwayQuestion,
 } from "~/api/models/pathway";
 import { BTN_PRIMARY } from "~/components/Common/buttonStyles";
+import { FROM_PATHFINDER, type PathFinderImport } from "~/lib/pathfinderLink";
 import { toProfileRequest, type OnboardingAnswers } from "~/lib/pathway";
 import {
   BUILDING_MIN_MS,
@@ -14,6 +15,7 @@ import {
   withPreferenceFallbacks,
 } from "./firstVisit";
 import { MyYomaMotionStyles, usePrefersReducedMotion } from "./MyYomaMotion";
+import PathFinderLink from "./PathFinderLink";
 import PathwayOnboarding from "./PathwayOnboarding";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -23,7 +25,7 @@ import PathwayOnboarding from "./PathwayOnboarding";
 // Presentational: the page saves the answers and says when the path is ready.
 // ─────────────────────────────────────────────────────────────────────────────
 
-type Phase = "intro" | "questions" | "building";
+type Phase = "intro" | "pathfinder" | "questions" | "building";
 
 /** What the intro card shows before a path exists: from the Yoma profile, not the pathway API. */
 export interface IntroYoId {
@@ -197,6 +199,13 @@ const FirstVisitFlow: React.FC<{
   onRetryBuild?: () => void;
   onFinished: () => void;
   onCancel?: () => void;
+  /**
+   * Final sprint (mock-up): before the first question, offer to link a PathFinder plan or answer
+   * here. Only on the first visit (`startAt` "intro"); "Change my answers" goes straight to the slides.
+   */
+  offerPathFinderLink?: boolean;
+  /** the mocked PathFinder lookup's wait (the preview may shorten it) */
+  pathFinderLookupMs?: number;
 }> = ({
   questions,
   answeredFromPreferences,
@@ -211,8 +220,14 @@ const FirstVisitFlow: React.FC<{
   onRetryBuild,
   onFinished,
   onCancel,
+  offerPathFinderLink = false,
+  pathFinderLookupMs,
 }) => {
   const [phase, setPhase] = useState<Phase>(startAt);
+  // answers brought in from a linked PathFinder plan; "skip" leaves their questions out
+  const [imported, setImported] = useState<PathFinderImport | null>(null);
+  const [importMode, setImportMode] = useState<"skip" | "all">("skip");
+  const offerLink = offerPathFinderLink && startAt === "intro";
   const [minElapsed, setMinElapsed] = useState(false);
   const [skipped, setSkipped] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
@@ -230,10 +245,27 @@ const FirstVisitFlow: React.FC<{
       ? preferencesSummary(answeredFromPreferences)
       : null;
 
-  // a failed save goes back to the slides, where the error shows
+  // the slides still to answer after a PathFinder import
+  const remainingAfterImport = useMemo(
+    () =>
+      imported
+        ? questionsToAsk(
+            questions,
+            answeredFromPreferences,
+            imported.answers,
+            false,
+          ).filter((q) => !imported.covered.includes(q.id))
+        : [],
+    [imported, questions, answeredFromPreferences],
+  );
+
+  // a failed save goes back to the slides, where the error shows (every slide, when a PathFinder
+  // import had answered them all)
   useEffect(() => {
-    if (saveError && phase === "building") setPhase("questions");
-  }, [saveError, phase]);
+    if (!saveError || phase !== "building") return;
+    if (imported && remainingAfterImport.length === 0) setImportMode("all");
+    setPhase("questions");
+  }, [saveError, phase, imported, remainingAfterImport]);
 
   // the minimum "building" time; none with reduced motion
   useEffect(() => {
@@ -259,7 +291,11 @@ const FirstVisitFlow: React.FC<{
     }
     rootRef.current
       ?.querySelector<HTMLElement>(
-        phase === "questions" ? "#pathway-question" : "h1",
+        phase === "questions"
+          ? "#pathway-question"
+          : phase === "pathfinder"
+            ? "#pathfinder-link-title"
+            : "h1",
       )
       ?.focus();
     window.scrollTo({ top: 0 });
@@ -272,7 +308,7 @@ const FirstVisitFlow: React.FC<{
 
   const onStart = () => {
     if (askedCount > 0) {
-      setPhase("questions");
+      setPhase(offerLink ? "pathfinder" : "questions");
       return;
     }
     const request = toProfileRequest(
@@ -284,6 +320,45 @@ const FirstVisitFlow: React.FC<{
     );
     if (request) submit(request);
     else setPhase("questions");
+  };
+
+  const onAnswerHere = () => {
+    setImported(null);
+    setPhase("questions");
+  };
+
+  // "Use these answers": skip what the plan answered; save at once when nothing is left to ask
+  const onUseImport = (result: PathFinderImport) => {
+    setImported(result);
+    setImportMode("skip");
+    const remaining = questionsToAsk(
+      questions,
+      answeredFromPreferences,
+      result.answers,
+      false,
+    ).filter((q) => !result.covered.includes(q.id));
+    if (remaining.length === 0) {
+      const request = toProfileRequest(
+        withPreferenceFallbacks(
+          result.answers,
+          questions,
+          answeredFromPreferences,
+        ),
+      );
+      if (request) {
+        submit(request);
+        return;
+      }
+      setImportMode("all");
+    }
+    setPhase("questions");
+  };
+
+  // "Change an answer": every slide, prefilled with the plan's answers
+  const onChangeImport = (result: PathFinderImport) => {
+    setImported(result);
+    setImportMode("all");
+    setPhase("questions");
   };
 
   return (
@@ -301,17 +376,49 @@ const FirstVisitFlow: React.FC<{
           isSaving={isSaving}
         />
       )}
+      {phase === "pathfinder" && (
+        <div className="flex w-full flex-col items-center gap-4">
+          <PathFinderLink
+            questions={questions}
+            baseAnswers={initialAnswers}
+            onAnswerHere={onAnswerHere}
+            onUse={onUseImport}
+            onChange={onChangeImport}
+            onBack={() => setPhase("intro")}
+            isSaving={isSaving}
+            lookupMs={pathFinderLookupMs}
+          />
+          <Link
+            href={YOMA_HOME_HREF}
+            className="rounded text-sm text-white underline underline-offset-2 opacity-90 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            Go to Yoma home
+          </Link>
+        </div>
+      )}
       {phase === "questions" && (
         <div className="flex w-full flex-col items-center gap-4">
           <PathwayOnboarding
+            key={imported ? `pathfinder-${importMode}` : "plain"}
             questions={questions}
             answeredFromPreferences={answeredFromPreferences}
-            initialAnswers={initialAnswers}
+            initialAnswers={imported?.answers ?? initialAnswers}
+            importedFrom={
+              imported
+                ? {
+                    label: FROM_PATHFINDER,
+                    ids: imported.covered,
+                    skip: importMode === "skip" ? imported.covered : [],
+                  }
+                : undefined
+            }
             onSubmit={submit}
             isSaving={isSaving}
             onCancel={onCancel}
             onBackFromFirst={
-              startAt === "intro" ? () => setPhase("intro") : undefined
+              startAt === "intro"
+                ? () => setPhase(offerLink ? "pathfinder" : "intro")
+                : undefined
             }
             error={saveError}
           />
