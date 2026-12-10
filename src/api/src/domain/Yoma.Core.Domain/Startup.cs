@@ -138,6 +138,7 @@ namespace Yoma.Core.Domain
       services.TryAddScoped<IPathwayStepStore, NoOpPathwayStepStore>();
       services.AddScoped<IPathwayStepStore, PathwayStepStore>();
       services.AddScoped<IPathwayStepService, PathwayStepService>();
+      services.AddScoped<IPathwayInsightsService, PathwayInsightsService>();
       // until IPathwayService.ListAlternatives lands (A3); the lead reconciles
 
       #endregion Pathway
