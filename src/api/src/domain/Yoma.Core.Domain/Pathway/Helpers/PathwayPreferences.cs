@@ -85,7 +85,7 @@ namespace Yoma.Core.Domain.Pathway.Helpers
   /// - Known skills: every known skill whose pattern matches one of the youth's skills. Any skill on their profile settles the question,
   ///   even when none matches, because they already told Yoma what they can do.
   /// - Country: the profile country.
-  /// - The starting point (background) is never in preferences, so it is always asked.
+  /// - The starting point (background) and the role level are never in preferences, so they are always asked.
   ///
   /// Saving the first time: for every question answered from preferences the request's value is ignored (the web sends fallbacks for
   /// hidden questions) and the preference is used instead; nothing is written back for those questions.
@@ -146,7 +146,8 @@ namespace Yoma.Core.Domain.Pathway.Helpers
         Background = request.Background,
         KnownSkillKeys = Settled(PathwayQuestionId.KnownSkills) ? [.. answers.KnownSkillKeys!] : [.. request.KnownSkillKeys ?? []],
         HoursPerWeek = Settled(PathwayQuestionId.HoursPerWeek) ? answers.HoursPerWeek!.Value : request.HoursPerWeek,
-        CountryId = Settled(PathwayQuestionId.Country) ? answers.CountryId : request.CountryId
+        CountryId = Settled(PathwayQuestionId.Country) ? answers.CountryId : request.CountryId,
+        RoleLevel = request.RoleLevel
       };
     }
 

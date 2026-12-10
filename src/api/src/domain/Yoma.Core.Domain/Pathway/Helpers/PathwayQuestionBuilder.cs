@@ -5,13 +5,13 @@ using Yoma.Core.Domain.Pathway.Models;
 namespace Yoma.Core.Domain.Pathway.Helpers
 {
   /// <summary>
-  /// The five onboarding questions from configuration, less those Yoma's preferences answer,, and the rules an answer must meet.
+  /// The onboarding questions (six with the role level) from configuration, less those Yoma's preferences answer, and the rules an answer must meet.
   /// </summary>
   public static class PathwayQuestionBuilder
   {
     #region Public Members
     /// <summary>
-    /// Option keys: the goal key, the background name, the known skill key, the hours as a number ("2") and the country id, with
+    /// Option keys: the goal key, the background name, the role level name, the known skill key, the hours as a number ("2") and the country id, with
     /// <see cref="PathwayDefaults.AnywhereKey"/> for anywhere (sent as a null countryId).
     /// </summary>
     /// <param name="preferences">What Yoma's own preferences already answer, for a signed-in youth without a path: those questions are
@@ -46,6 +46,13 @@ namespace Yoma.Core.Domain.Pathway.Helpers
           },
           new()
           {
+            Id = PathwayQuestionId.RoleLevel,
+            Title = "What level of role are you aiming for?",
+            Hint = "We show jobs at this level first. You can change it later.",
+            Options = [.. options.RoleLevels.Select(o => new PathwayOption { Key = o.Level.ToString(), Label = o.Label, Description = o.Description })]
+          },
+          new()
+          {
             Id = PathwayQuestionId.KnownSkills,
             Title = "What can you already do?",
             Hint = "Choose any that apply. We will skip what you know.",
@@ -73,6 +80,9 @@ namespace Yoma.Core.Domain.Pathway.Helpers
         ]
       };
 
+      // no levels configured: the question is not asked and jobs are not filtered by level
+      questions.Questions.RemoveAll(o => o.Id == PathwayQuestionId.RoleLevel && o.Options.Count == 0);
+
       if (preferences == null || preferences.Answered.Count == 0) return questions;
 
       questions.AnsweredFromPreferences = [.. questions.Questions.Select(o => o.Id).Where(preferences.Answered.Contains)];
@@ -97,6 +107,10 @@ namespace Yoma.Core.Domain.Pathway.Helpers
 
       if (!Enum.IsDefined(request.Background) || !options.Backgrounds.Any(o => o.Background == request.Background))
         errors.Add("Choose where you are starting from");
+
+      // optional: profiles saved before the question have none, and the web may save without it
+      if (request.RoleLevel.HasValue && (!Enum.IsDefined(request.RoleLevel.Value) || !options.RoleLevels.Any(o => o.Level == request.RoleLevel.Value)))
+        errors.Add("Choose the level of role you are aiming for");
 
       var unknown = (request.KnownSkillKeys ?? []).Where(o => !options.KnownSkills.Any(k => k.Key.Equals(o, StringComparison.OrdinalIgnoreCase))).ToList();
       if (unknown.Count > 0) errors.Add($"Unknown skill{(unknown.Count == 1 ? string.Empty : "s")}: {string.Join(", ", unknown)}");

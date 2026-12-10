@@ -600,6 +600,48 @@
       "MaxCourseHours": 40.0
     }
   ],
+  "RoleLevels": [
+    {
+      "Level": "Internship",
+      "Label": "Internship or learnership",
+      "Description": "Learning on the job, often your first role",
+      "Pattern": "\\b(interns?|internships?|learnerships?|apprentices?|apprenticeships?|nysc|industrial attachment)\\b",
+      "JobsLabel": "internships",
+      "MatchOrder": 0,
+      "PushDownBeginner": false
+    },
+    {
+      "Level": "EntryLevel",
+      "Label": "Entry-level or trainee",
+      "Description": "Junior, assistant or trainee roles",
+      "Pattern": "\\b(trainees?|junior|assistants?|entry[- ]level|graduates?|team member|cashiers?|merchandisers?|attendants?|general worker|waiters?|waitress|packers?|pickers?|reliever|casual|clerks?|receptionists?|helpers?|representatives?|ambassadors?|agents?)\\b",
+      "JobsLabel": "entry-level roles",
+      "MatchOrder": 3,
+      "PushDownBeginner": false
+    },
+    {
+      "Level": "Associate",
+      "Label": "Experienced or associate",
+      "Description": "You have some work experience",
+      "Pattern": "\\b(associates?|officers?|specialists?|co-?ordinators?|technicians?|executives?|analysts?|accountants?|engineers?|developers?|administrators?|consultants?|generalist|senior|experienced)\\b",
+      "JobsLabel": "experienced roles",
+      "MatchOrder": 2,
+      "PushDownBeginner": true
+    },
+    {
+      "Level": "Manager",
+      "Label": "Supervisor or manager",
+      "Description": "Leading people or a team",
+      "Pattern": "\\b(managers?|supervisors?|lead|head|team leader|directors?|chief|superintendent)\\b",
+      "JobsLabel": "supervisor and manager roles",
+      "MatchOrder": 1,
+      "PushDownBeginner": true
+    }
+  ],
+  "Variety": {
+    "Enabled": true,
+    "ScoreBand": 1.0
+  },
   "Countries": [
     "NG",
     "GH",

@@ -12,6 +12,17 @@ namespace Yoma.Core.Domain.Pathway.Models
     Degree
   }
 
+  /// <summary>
+  /// The level of role the youth is aiming for (final sprint). Null on a profile saved before the question existed: no level filter.
+  /// </summary>
+  public enum PathwayRoleLevel
+  {
+    Internship,
+    EntryLevel,
+    Associate,
+    Manager
+  }
+
   public enum PathwayStepStatus
   {
     Completed,
@@ -23,6 +34,7 @@ namespace Yoma.Core.Domain.Pathway.Models
   {
     public const string Goal = "goal";
     public const string Background = "background";
+    public const string RoleLevel = "roleLevel";
     public const string KnownSkills = "knownSkills";
     public const string HoursPerWeek = "hoursPerWeek";
     public const string Country = "country";
@@ -109,6 +121,12 @@ namespace Yoma.Core.Domain.Pathway.Models
     /// Null means anywhere.
     /// </summary>
     public Guid? CountryId { get; set; }
+
+    /// <summary>
+    /// The level of role the youth is aiming for; null when not answered (profiles saved before the question): jobs are not filtered by
+    /// level then.
+    /// </summary>
+    public PathwayRoleLevel? RoleLevel { get; set; }
   }
 
   public class PathwayProfile : PathwayProfileRequest
@@ -226,6 +244,13 @@ namespace Yoma.Core.Domain.Pathway.Models
     /// Pinned by the youth; kept when the path is rebuilt.
     /// </summary>
     public bool Locked { get; set; }
+
+    // final sprint
+    /// <summary>
+    /// Chosen from courses scoring within Pathway:Variety:ScoreBand of the best, by a per-youth hash, instead of the one every youth with
+    /// the same answers would get. Its reason says so.
+    /// </summary>
+    public bool VarietyPick { get; set; }
   }
 
   public class PathwayStage
@@ -255,6 +280,11 @@ namespace Yoma.Core.Domain.Pathway.Models
     public string OrganizationName { get; set; } = null!;
 
     public List<string> Countries { get; set; } = [];
+
+    /// <summary>
+    /// The level the job title reads as (Pathway:RoleLevels patterns); null when the title says nothing about level.
+    /// </summary>
+    public PathwayRoleLevel? RoleLevel { get; set; }
   }
 
   public class YoIdSummary
@@ -304,5 +334,17 @@ namespace Yoma.Core.Domain.Pathway.Models
     /// The map's end in plain words, for example "Your first digital marketing job".
     /// </summary>
     public string DestinationLabel { get; set; } = null!;
+
+    // final sprint
+    /// <summary>
+    /// Set when no job at the youth's chosen level fits the goal and the jobs shown are other levels, for example "No internships match
+    /// this goal right now, so these are entry-level roles and other roles."; null otherwise.
+    /// </summary>
+    public string? JobsNote { get; set; }
+
+    /// <summary>
+    /// One short sentence per stage, in stage order: what the stage is for and why it comes at that point.
+    /// </summary>
+    public List<string> OrderExplanation { get; set; } = [];
   }
 }

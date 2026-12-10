@@ -20,17 +20,18 @@ namespace Yoma.Core.Test.Pathway
     };
 
     [Fact]
-    public void Build_AsksTheFiveQuestions_InTheContractsOrder_WithItsKeys()
+    public void Build_AsksTheSixQuestions_InTheContractsOrder_WithItsKeys()
     {
       var questions = PathwayQuestionBuilder.Build(Options, [Nigeria]).Questions;
 
-      Assert.Equal(["goal", "background", "knownSkills", "hoursPerWeek", "country"], questions.Select(o => o.Id));
+      Assert.Equal(["goal", "background", "roleLevel", "knownSkills", "hoursPerWeek", "country"], questions.Select(o => o.Id));
       Assert.Equal(["marketing", "sales", "web", "data", "business", "health"], questions[0].Options.Select(o => o.Key));
       Assert.Equal(Enum.GetNames<PathwayBackground>(), questions[1].Options.Select(o => o.Key));
-      Assert.True(questions[2].MultiSelect);
+      Assert.Equal(Enum.GetNames<PathwayRoleLevel>(), questions[2].Options.Select(o => o.Key));
+      Assert.True(questions[3].MultiSelect);
       Assert.All(questions.Where(o => o.Id != "knownSkills"), o => Assert.False(o.MultiSelect));
-      Assert.Equal(["2", "5", "10"], questions[3].Options.Select(o => o.Key));
-      Assert.Equal([Nigeria.Id.ToString(), "anywhere"], questions[4].Options.Select(o => o.Key));
+      Assert.Equal(["2", "5", "10"], questions[4].Options.Select(o => o.Key));
+      Assert.Equal([Nigeria.Id.ToString(), "anywhere"], questions[5].Options.Select(o => o.Key));
       Assert.All(questions, o => Assert.All(o.Options, p => Assert.False(string.IsNullOrWhiteSpace(p.Label))));
     }
 

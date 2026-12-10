@@ -37,6 +37,11 @@ namespace Yoma.Core.Infrastructure.Database.Pathway.Entities
     public Guid? CountryId { get; set; }
     public Lookups.Entities.Country? Country { get; set; }
 
+    /// <summary>
+    /// The level of role aimed for, stored by name; null for profiles saved before the question.
+    /// </summary>
+    public PathwayRoleLevel? RoleLevel { get; set; }
+
     [Required]
     public DateTimeOffset DateCreated { get; set; }
 
