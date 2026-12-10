@@ -4,8 +4,10 @@
 //
 // What it writes, per goal (marketing: all 50 learners; data: learners 01 to 36; web: learners 01 to 24):
 //   - a path built in SQL from the goal's stages: per stage the active listings whose title or a skill matches the stage's
-//     pattern (impact actions first on the practice stage), title matches first, then graded courses, then those the demo learners completed least
-//     (a learner who completed a course before it reached their path is left out of that step by the API), then a fixed hash;
+//     pattern. Impact actions come first on the practice stage, then titles matching at a word start, then courses Ziqi graded
+//     (on stage 2: courses with learner feedback, so the less engaging one has ratings and comments; no demo course has both),
+//     then those the demo learners completed least (the API leaves a learner who completed a course before it reached their
+//     path out of that step), then a fixed hash;
 //   - Shown events (no stage, as the web sends them) for stages 1 and 2 when the path is first opened, and for each later stage
 //     once the learner reached the stage before it;
 //   - Started and Completed events, with the stage, along a funnel with one notably leakier stage per goal (see `goals` below);
@@ -100,7 +102,7 @@ CREATE TEMP TABLE ins_opp ON COMMIT DROP AS
     AND o."StatusId" = (SELECT "Id" FROM "Opportunity"."OpportunityStatus" WHERE "Name"='Active');
 
 CREATE TEMP TABLE ins_match ON COMMIT DROP AS
-  SELECT s.goal, s.stage, o.title ~* s.pattern AS by_title, o.* FROM ins_stage s JOIN ins_opp o ON o.title ~* s.pattern
+  SELECT s.goal, s.stage, o.title ~* ('\m(' || s.pattern || ')') AS by_title, o.* FROM ins_stage s JOIN ins_opp o ON o.title ~* s.pattern
     OR EXISTS (SELECT 1 FROM "Opportunity"."OpportunitySkills" os JOIN "Lookup"."Skill" k ON k."Id" = os."SkillId" WHERE os."OpportunityId" = o.opp AND k."Name" ~* s.pattern);
 
 CREATE TEMP TABLE ins_step(goal text, stage int, pos int, opp uuid, weak boolean DEFAULT FALSE) ON COMMIT DROP;
@@ -120,7 +122,8 @@ BEGIN
         SELECT m.opp FROM ins_match m
         WHERE m.goal = s.goal AND m.stage = s.stage AND (s.practice OR m.type = 'Learning')
           AND NOT EXISTS (SELECT 1 FROM ins_step x WHERE x.goal = s.goal AND x.opp = m.opp)
-        ORDER BY (s.practice AND m.type = 'ImpactAction') DESC, m.by_title DESC, m.graded DESC, m.demo_done, md5(s.goal || m.opp::text)
+        ORDER BY (s.practice AND m.type = 'ImpactAction') DESC, m.by_title DESC,
+          CASE WHEN s.stage = 2 THEN m.rating IS NOT NULL ELSE m.graded END DESC, m.rating IS NOT NULL DESC, m.graded DESC, m.demo_done, md5(s.goal || m.opp::text)
         LIMIT s.steps) m;
   END LOOP;
 
@@ -153,7 +156,7 @@ BEGIN
           FOR st IN SELECT * FROM ins_step WHERE goal = g.goal AND stage = s.stage ORDER BY pos LOOP
             r := (abs(hashtext(l.email || st.opp::text || 'start')) % 1000) / 1000.0;
             -- the first step of a reached stage is always started; the others by most
-            started := st.pos = 1 OR r < 0.72;
+            started := st.pos = 1 OR r < 0.82;
             IF started THEN
               INSERT INTO ins_event VALUES (NULL, l.uid, st.opp, g.goal, s.stage, 'Started', at + st.pos * interval '2 hours');
               -- most finish what they start; the less engaging course loses most of them
