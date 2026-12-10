@@ -31,6 +31,11 @@ import LinkHealthGuide from "~/components/CourseQuality/LinkHealthGuide";
 import PathwayHealthPanel from "~/components/CourseQuality/PathwayHealthPanel";
 import { PATHWAY_HEALTH_COLLECTING_FIXTURE } from "~/components/CourseQuality/PathwayHealthPanel.fixtures";
 import MainLayout from "~/components/Layout/Main";
+import {
+  PATH_INSIGHTS_EMPTY_FIXTURE,
+  PATH_INSIGHTS_FIXTURE,
+} from "~/components/PathInsights/PathInsights.fixtures";
+import PathInsightsView from "~/components/PathInsights/PathInsightsView";
 import { MyPathCard } from "~/components/YoID/MyPathCard";
 import {
   MY_PATH_SUMMARY_DONE_FIXTURE,
@@ -262,6 +267,14 @@ const ZiqiAdminPreview: NextPageWithLayout = () => (
           isLoading={false}
           isError={false}
         />
+      </PreviewSection>
+
+      <PreviewSection
+        title="Admin: Path insights"
+        description="/admin/course-quality/insights, with example data: the synthetic-data banner, the courses losing people (open a row for its funnel and comments), and a goal's stage funnel with its biggest drop and stages hidden below 20 learners; then the empty state."
+      >
+        <PathInsightsView insights={PATH_INSIGHTS_FIXTURE} />
+        <PathInsightsView insights={PATH_INSIGHTS_EMPTY_FIXTURE} />
       </PreviewSection>
 
       <PreviewSection

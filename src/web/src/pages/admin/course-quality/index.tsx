@@ -670,6 +670,15 @@ const CourseQualityReview: NextPageWithLayout<{
 
           {/* PATHWAY HEALTH (Ziqi pathways switch only) */}
           {pathwayEnabled && <PathwayHealthSummary enabled={!error} />}
+          {pathwayEnabled && (
+            <Link
+              href={`${BASE_PATH}/insights`}
+              className="text-gray-dark -mt-2 inline-flex items-center gap-1 self-start text-sm font-semibold hover:underline"
+            >
+              Path insights: where youth fall off their paths
+              <IoMdArrowForward aria-hidden="true" className="h-4 w-4" />
+            </Link>
+          )}
 
           {/* FILTERS */}
           <div className="flex flex-col gap-3 md:flex-row">
