@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -469,6 +470,53 @@ namespace Yoma.Core.Test.Pathway
       Assert.Throws<ValidationException>(() => service.Get(new PathwayInsightsFilter { Goal = "astronaut" }));
       Assert.Throws<ValidationException>(() => service.Get(new PathwayInsightsFilter { From = Start, To = Start.AddDays(-1) }));
       Assert.False(service.Get(new PathwayInsightsFilter { Goal = "MARKETING" }).HasData);
+    }
+    #endregion
+
+    #region Database
+    /// <summary>
+    /// Read only, against a real database (COURSE_QUALITY_TEST_DB, like the Course Quality database tests): every query translates
+    /// to SQL, with every filter.
+    /// </summary>
+    [Fact]
+    public void Database_LoadsInsightsWithEveryFilter()
+    {
+      var connectionString = System.Environment.GetEnvironmentVariable("COURSE_QUALITY_TEST_DB");
+      Assert.SkipWhen(string.IsNullOrEmpty(connectionString), "COURSE_QUALITY_TEST_DB is not set");
+
+      using var context = new Infrastructure.Database.Context.ApplicationDbContext(
+        new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<Infrastructure.Database.Context.ApplicationDbContext>()
+          .UseNpgsql(connectionString, o => o.UseNetTopologySuite()).Options);
+
+      var actions = new Mock<IMyOpportunityActionService>();
+      actions.Setup(o => o.GetByName(It.IsAny<string>())).Returns((string name) =>
+        new MyOpportunityAction { Id = context.Set<Infrastructure.Database.MyOpportunity.Entities.Lookups.MyOpportunityAction>().Single(o => o.Name == name).Id, Name = name });
+      var statuses = new Mock<IMyOpportunityVerificationStatusService>();
+      statuses.Setup(o => o.GetByName(It.IsAny<string>())).Returns((string name) =>
+        new MyOpportunityVerificationStatus { Id = context.Set<Infrastructure.Database.MyOpportunity.Entities.Lookups.MyOpportunityVerificationStatus>().Single(o => o.Name == name).Id, Name = name });
+      var catalogue = new Mock<IPathwayCatalogueService>();
+      catalogue.Setup(o => o.Get()).Returns(new PathwayCatalogue());
+
+      var service = new PathwayInsightsService(Options.Create(new PathwayOptions()), new MemoryCache(new MemoryCacheOptions()), catalogue.Object,
+        new Infrastructure.Database.Pathway.Repositories.PathwayStepEventRepository(context),
+        new Infrastructure.Database.MyOpportunity.Repositories.MyOpportunityRepository(context), actions.Object, statuses.Object,
+        new Infrastructure.Database.Entity.Repositories.UserRepository(context),
+        new Infrastructure.Database.Opportunity.Repositories.OpportunityRepository(context),
+        new Infrastructure.Database.CourseQuality.Repositories.CourseQualityGradeRepository(context),
+        new Infrastructure.Database.CourseQuality.Repositories.CourseQualityLearnerFeedbackRepository(context));
+
+      var all = service.Get(new PathwayInsightsFilter());
+      var filtered = service.Get(new PathwayInsightsFilter
+      {
+        Goal = "marketing",
+        CountryId = context.Set<Infrastructure.Database.Lookups.Entities.Country>().Select(o => o.Id).First(),
+        From = DateTimeOffset.UtcNow.AddYears(-1),
+        To = DateTimeOffset.UtcNow
+      });
+
+      Assert.Equal(context.Set<Infrastructure.Database.Pathway.Entities.PathwayStepEvent>().Any(o => o.GoalKey != null), all.HasData);
+      Assert.All(all.Goals.SelectMany(o => o.Stages).SelectMany(o => o.Courses), o => Assert.NotEqual("Course no longer listed", o.Title));
+      Assert.All(filtered.Goals, o => Assert.Equal("marketing", o.Key));
     }
     #endregion
 
