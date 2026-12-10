@@ -106,6 +106,12 @@ namespace Yoma.Core.Domain.Pathway.Models
 
   public class PathwayProfileRequest
   {
+    /// <summary>
+    /// Question ids the youth answered on purpose in this save, for example answers imported from a linked PathFinder plan. On a first
+    /// save, Yoma's preferences normally settle some questions and replace what the request sends for them; these are kept as sent.
+    /// </summary>
+    public List<string>? ExplicitAnswers { get; set; }
+
     public string GoalKey { get; set; } = null!;
 
     public PathwayBackground Background { get; set; }

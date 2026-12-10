@@ -303,7 +303,12 @@ const FirstVisitFlow: React.FC<{
 
   const submit = (request: PathwayProfileRequest) => {
     setPhase("building");
-    onSubmit(request);
+    // answers imported from PathFinder were chosen on purpose: Yoma's preferences must not replace them
+    onSubmit(
+      imported
+        ? { ...request, explicitAnswers: [...imported.covered] }
+        : request,
+    );
   };
 
   const onStart = () => {

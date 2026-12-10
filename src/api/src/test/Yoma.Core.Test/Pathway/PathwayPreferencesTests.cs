@@ -128,6 +128,29 @@ namespace Yoma.Core.Test.Pathway
     }
 
     [Fact]
+    public void Fill_KeepsExplicitAnswers_SuchAsAnImportedPathFinderPlan()
+    {
+      var answers = PathwayPreferences.Read(Input("Start a business", 40, skills: ["Bookkeeping"], country: Nigeria), Options);
+
+      // the youth linked PathFinder: goal, skills and hours came from their plan, so their Yoma preferences must not replace them
+      var sent = new PathwayProfileRequest
+      {
+        GoalKey = "web",
+        Background = PathwayBackground.SomeStudy,
+        KnownSkillKeys = [],
+        HoursPerWeek = 5,
+        CountryId = null,
+        ExplicitAnswers = [PathwayQuestionId.Goal, PathwayQuestionId.KnownSkills, PathwayQuestionId.HoursPerWeek]
+      };
+      var filled = PathwayPreferences.Fill(sent, answers, Options);
+
+      Assert.Equal("web", filled.GoalKey);
+      Assert.Empty(filled.KnownSkillKeys);
+      Assert.Equal(5, filled.HoursPerWeek);
+      Assert.Equal(Nigeria, filled.CountryId); // not imported: preferences still answer it
+    }
+
+    [Fact]
     public void PlanWriteBack_NeverWritesValuesThatCameFromPreferences()
     {
       // the youth set a 3-hour commitment and no skills in Yoma; the web sent 5 hours and no skills for the hidden questions

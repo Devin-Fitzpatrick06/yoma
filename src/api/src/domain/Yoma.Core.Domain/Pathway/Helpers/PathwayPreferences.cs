@@ -138,7 +138,8 @@ namespace Yoma.Core.Domain.Pathway.Helpers
       ArgumentNullException.ThrowIfNull(answers, nameof(answers));
       ArgumentNullException.ThrowIfNull(options, nameof(options));
 
-      bool Settled(string id) => answers.Answered.Contains(id);
+      // an answer the youth gave on purpose (e.g. imported from PathFinder) is never replaced by a preference
+      bool Settled(string id) => answers.Answered.Contains(id) && !(request.ExplicitAnswers?.Contains(id, StringComparer.OrdinalIgnoreCase) ?? false);
 
       return new PathwayProfileRequest
       {
@@ -147,7 +148,8 @@ namespace Yoma.Core.Domain.Pathway.Helpers
         KnownSkillKeys = Settled(PathwayQuestionId.KnownSkills) ? [.. answers.KnownSkillKeys!] : [.. request.KnownSkillKeys ?? []],
         HoursPerWeek = Settled(PathwayQuestionId.HoursPerWeek) ? answers.HoursPerWeek!.Value : request.HoursPerWeek,
         CountryId = Settled(PathwayQuestionId.Country) ? answers.CountryId : request.CountryId,
-        RoleLevel = request.RoleLevel
+        RoleLevel = request.RoleLevel,
+        ExplicitAnswers = request.ExplicitAnswers
       };
     }
 

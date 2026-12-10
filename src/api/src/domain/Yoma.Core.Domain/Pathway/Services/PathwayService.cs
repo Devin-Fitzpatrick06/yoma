@@ -157,7 +157,7 @@ namespace Yoma.Core.Domain.Pathway.Services
       {
         var answers = PathwayPreferences.Read(input, _options);
         request = PathwayPreferences.Fill(request, answers, _options);
-        fromPreferences = answers.Answered;
+        fromPreferences = [.. answers.Answered.Where(o => !(request.ExplicitAnswers?.Contains(o, StringComparer.OrdinalIgnoreCase) ?? false))];
       }
 
       var errors = PathwayQuestionBuilder.Validate(request, _options, id => _countryService.GetByIdOrNull(id) != null);

@@ -70,6 +70,8 @@ export interface PathwayProfileRequest {
   // final sprint: null = not answered (profiles saved before the question): jobs are not filtered by level.
   // Optional on save: omitting it, or sending null, keeps the level already saved.
   roleLevel?: PathwayRoleLevel | null;
+  // question ids answered on purpose (e.g. imported from PathFinder): Yoma's preferences never replace them
+  explicitAnswers?: string[];
 }
 
 export interface PathwayProfile extends PathwayProfileRequest {
