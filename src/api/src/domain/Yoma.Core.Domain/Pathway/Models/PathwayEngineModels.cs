@@ -125,6 +125,17 @@ namespace Yoma.Core.Domain.Pathway.Models
     /// Per opportunity, where its completers went next; already limited and hidden below the minimum group size.
     /// </summary>
     public Dictionary<Guid, List<PathwayNextStep>> UsuallyNext { get; set; } = [];
+
+    /// <summary>
+    /// The level of role the youth is aiming for; null when not answered (no job filter, no difficulty nudge).
+    /// </summary>
+    public PathwayRoleLevelOptions? RoleLevel { get; set; }
+
+    /// <summary>
+    /// Per-youth seed for the near-tie spread (Pathway:Variety), normally the user id: the same seed always gives the same path. Null
+    /// breaks every tie by opportunity id, as before the spread.
+    /// </summary>
+    public Guid? Seed { get; set; }
   }
 
   public sealed class PathwayEngineResult
@@ -134,6 +145,16 @@ namespace Yoma.Core.Domain.Pathway.Models
     public List<PathwayStage> Stages { get; set; } = [];
 
     public List<PathwayJob> Jobs { get; set; } = [];
+
+    /// <summary>
+    /// Why the jobs are not at the youth's level, when they are not; null otherwise.
+    /// </summary>
+    public string? JobsNote { get; set; }
+
+    /// <summary>
+    /// One sentence per stage, in stage order.
+    /// </summary>
+    public List<string> OrderExplanation { get; set; } = [];
 
     public int TotalCourses { get; set; }
 

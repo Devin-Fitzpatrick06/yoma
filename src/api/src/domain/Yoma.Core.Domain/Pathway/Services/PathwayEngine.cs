@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
 using Yoma.Core.Domain.Pathway.Helpers;
 using Yoma.Core.Domain.Pathway.Models;
 
@@ -16,6 +18,10 @@ namespace Yoma.Core.Domain.Pathway.Services
   ///
   /// The youth's own choices come first (iteration 4): pinned (locked) steps are placed before anything is scored and are never trimmed;
   /// a swap bans the replaced step and places the chosen one in the stage the replaced step held.
+  ///
+  /// Final sprint: jobs follow the role level the youth aims for (falling back to the goal's jobs with a note), Associate and Manager
+  /// push Beginner courses down past the first stage, near ties are spread per youth (Pathway:Variety) so identical answers do not
+  /// give identical paths, and the path explains its order, one sentence per stage.
   /// </summary>
   public static class PathwayEngine
   {
@@ -52,6 +58,10 @@ namespace Yoma.Core.Domain.Pathway.Services
       var stages = Plan(catalogue, request, options, swaps.Banned, pinned, locked);
 
       var result = new PathwayEngineResult();
+      var jobs = MatchJobs(catalogue.Jobs, goal, request.CountryId, options.MaxJobs, request.RoleLevel, options.RoleLevels);
+      // reasons name the level's jobs only when the jobs shown are at that level
+      var jobsTarget = request.RoleLevel != null && jobs.Note == null && jobs.Jobs.Count > 0 ? request.RoleLevel.JobsLabel : null;
+
       for (var index = 0; index < stages.Count; index++)
       {
         var plan = stages[index];
@@ -61,7 +71,7 @@ namespace Yoma.Core.Domain.Pathway.Services
           .ThenBy(o => o.Locked ? 0 : 1)
           .ThenByDescending(o => o.Score).ThenBy(o => o.Course.OpportunityId).ToList();
 
-        var courses = ordered.Select((o, position) => ToCourse(o, plan.Stage, next, position, goal, catalogue, request, outcomes)).ToList();
+        var courses = ordered.Select((o, position) => ToCourse(o, plan.Stage, next, position, goal, catalogue, request, outcomes, jobsTarget)).ToList();
         result.Stages.Add(new PathwayStage
         {
           Order = index + 1,
@@ -87,7 +97,9 @@ namespace Yoma.Core.Domain.Pathway.Services
       result.EstimatedWeeks = (int)Math.Ceiling(remaining / Math.Max(request.Hours.HoursPerWeek, 1));
 
       result.ThroughLine = ThroughLine(goal);
-      result.Jobs = MatchJobs(catalogue.Jobs, goal, request.CountryId, options.MaxJobs);
+      result.Jobs = jobs.Jobs;
+      result.JobsNote = jobs.Note;
+      result.OrderExplanation = OrderExplanation(stages, request, jobsTarget);
 
       return result;
     }
@@ -132,26 +144,79 @@ namespace Yoma.Core.Domain.Pathway.Services
 
     /// <summary>
     /// Live jobs whose title fits the goal, in the youth's country when there are any there, otherwise from every country. Newest first.
+    /// No level filter.
     /// </summary>
-    public static List<PathwayJob> MatchJobs(List<PathwayCatalogueJob> jobs, PathwayGoalOptions goal, Guid? countryId, int max)
+    public static List<PathwayJob> MatchJobs(List<PathwayCatalogueJob> jobs, PathwayGoalOptions goal, Guid? countryId, int max) =>
+      MatchJobs(jobs, goal, countryId, max, null, []).Jobs;
+
+    /// <summary>
+    /// Live jobs whose title fits the goal and reads as the youth's role level. When none at that level fits the goal, the goal's jobs
+    /// at other levels, nearest level first (the more junior one on a tie, then titles with no level), with a note saying so. Then the
+    /// youth's country when there are any there, otherwise every country; newest first. Each job carries the level its title reads as.
+    /// </summary>
+    /// <param name="level">The youth's level; null filters nothing and adds no note.</param>
+    /// <param name="levels">Every configured level, to read each title's level; empty reads none.</param>
+    public static (List<PathwayJob> Jobs, string? Note) MatchJobs(List<PathwayCatalogueJob> jobs, PathwayGoalOptions goal, Guid? countryId, int max,
+      PathwayRoleLevelOptions? level, List<PathwayRoleLevelOptions> levels)
     {
       ArgumentNullException.ThrowIfNull(jobs, nameof(jobs));
       ArgumentNullException.ThrowIfNull(goal, nameof(goal));
+      ArgumentNullException.ThrowIfNull(levels, nameof(levels));
 
-      var matching = jobs.Where(o => PathwayMatching.IsMatch(goal.JobsPattern, o.Title)).ToList();
+      var matching = jobs.Where(o => PathwayMatching.IsMatch(goal.JobsPattern, o.Title)).Select(o => new LevelledJob(o, RoleLevelOf(o.Title, levels))).ToList();
+
+      var order = levels.Select(o => o.Level).ToList();
+      var chosen = -1;
+      if (level != null)
+      {
+        var atLevel = matching.Where(o => o.Level == level.Level).ToList();
+        if (atLevel.Count > 0) matching = atLevel;
+        else chosen = Math.Max(order.IndexOf(level.Level), 0);
+      }
+
+      // falling back: the nearest level in question order first, the more junior one on a tie; a title with no level after every level
+      int Distance(LevelledJob o)
+      {
+        if (chosen < 0) return 0;
+        var index = o.Level.HasValue ? order.IndexOf(o.Level.Value) : -1;
+        return index < 0 ? int.MaxValue : Math.Abs(index - chosen) * 2 + (index < chosen ? 0 : 1);
+      }
+
       if (countryId.HasValue)
       {
-        var local = matching.Where(o => o.CountryIds.Contains(countryId.Value)).ToList();
+        var local = matching.Where(o => o.Job.CountryIds.Contains(countryId.Value)).ToList();
         if (local.Count > 0) matching = local;
       }
 
-      return [.. matching.OrderByDescending(o => o.DateStart).ThenBy(o => o.OpportunityId).Take(Math.Max(max, 0)).Select(o => new PathwayJob
-      {
-        OpportunityId = o.OpportunityId,
-        Title = o.Title,
-        OrganizationName = o.OrganizationName,
-        Countries = [.. o.Countries]
-      })];
+      var result = matching.OrderBy(Distance).ThenByDescending(o => o.Job.DateStart).ThenBy(o => o.Job.OpportunityId).Take(Math.Max(max, 0))
+        .Select(o => new PathwayJob
+        {
+          OpportunityId = o.Job.OpportunityId,
+          Title = o.Job.Title,
+          OrganizationName = o.Job.OrganizationName,
+          Countries = [.. o.Job.Countries],
+          RoleLevel = o.Level
+        }).ToList();
+
+      if (level == null || result.Count == 0 || result.Any(o => o.RoleLevel == level.Level)) return (result, null);
+
+      var nearest = result[0].RoleLevel is { } first ? levels.FirstOrDefault(o => o.Level == first) : null;
+      var note = nearest == null
+        ? $"No {level.JobsLabel} match this goal right now, so these are other roles for it."
+        : $"No {level.JobsLabel} match this goal right now, so these are {nearest.JobsLabel} and other roles.";
+      return (result, note);
+    }
+
+    /// <summary>
+    /// The level a job title reads as: the first level, by MatchOrder then list order, whose pattern matches. Null when none does.
+    /// </summary>
+    public static PathwayRoleLevel? RoleLevelOf(string? title, List<PathwayRoleLevelOptions> levels)
+    {
+      ArgumentNullException.ThrowIfNull(levels, nameof(levels));
+
+      return levels.Select((o, index) => (Options: o, Index: index)).OrderBy(o => o.Options.MatchOrder).ThenBy(o => o.Index)
+        .Where(o => !string.IsNullOrWhiteSpace(o.Options.Pattern) && PathwayMatching.IsMatch(o.Options.Pattern, title))
+        .Select(o => (PathwayRoleLevel?)o.Options.Level).FirstOrDefault();
     }
 
     public static string ThroughLine(PathwayGoalOptions goal)
@@ -239,7 +304,11 @@ namespace Yoma.Core.Domain.Pathway.Services
     #endregion
 
     #region Private Members
-    private sealed record Scored(PathwayCatalogueCourse Course, decimal Score, List<string> Skills, PathwayStepStatus Status, bool Pinned = false, bool Locked = false);
+    /// <param name="Spread">Chosen by the near-tie spread over the step every youth with the same answers would get.</param>
+    private sealed record Scored(PathwayCatalogueCourse Course, decimal Score, List<string> Skills, PathwayStepStatus Status, bool Pinned = false, bool Locked = false,
+      bool Spread = false);
+
+    private sealed record LevelledJob(PathwayCatalogueJob Job, PathwayRoleLevel? Level);
 
     private sealed class StagePlan(PathwayStageOptions stage, bool shortened)
     {
@@ -318,18 +387,14 @@ namespace Yoma.Core.Domain.Pathway.Services
         var rest = scored.ToList();
         while (plan.Picks.Count < want)
         {
-          // best first, but a step that only repeats skills the stage already has gives way to one that adds a new skill
-          var next = rest.Where(o => !stems.Contains(PathwayMatching.Stem(o.Course.Title)))
-            .OrderByDescending(o => o.Score - (o.Skills.Count > 0 && o.Skills.All(covered.Contains) ? RepeatPenalty : 0))
-            .ThenBy(o => o.Course.OpportunityId)
-            .FirstOrDefault();
+          var (next, spread) = Pick(rest, stems, covered, request, options);
           if (next == null) break;
 
           rest.Remove(next);
           stems.Add(PathwayMatching.Stem(next.Course.Title));
           used.Add(next.Course.OpportunityId);
           covered.UnionWith(next.Skills);
-          plan.Picks.Add(next);
+          plan.Picks.Add(spread ? next with { Spread = true } : next);
         }
 
         plan.Others = rest;
@@ -339,6 +404,61 @@ namespace Yoma.Core.Domain.Pathway.Services
       Trim(stages, options);
 
       return stages;
+    }
+
+    /// <summary>
+    /// The next step for a stage: best first, but a step that only repeats skills the stage already has gives way to one that adds a new
+    /// skill. Ties go by id unless the near-tie spread applies.
+    ///
+    /// The spread (Pathway:Variety): candidates scoring within ScoreBand of the best are equally good, and the one with the lowest
+    /// SHA-256 of the youth's seed and its id is chosen. The same youth always gets the same pick, so a path never reshuffles on
+    /// reload, while youth with the same answers usually get different ones. Guards: nothing outside the band; nothing in a worse grade
+    /// band than the best (<see cref="GradeBand"/>); only steps the youth has not started, and no spread at all when the best is one
+    /// they started or completed. Pinned steps are placed before this runs. Off, or without a seed, it is the plain best-then-id pick.
+    /// </summary>
+    /// <returns>The pick, and whether the spread chose it over the plain pick.</returns>
+    private static (Scored? Pick, bool Spread) Pick(List<Scored> rest, HashSet<string> stems, HashSet<string> covered, PathwayEngineRequest request, PathwayOptions options)
+    {
+      var ranked = rest.Where(o => !stems.Contains(PathwayMatching.Stem(o.Course.Title)))
+        .Select(o => (Item: o, Score: o.Score - (o.Skills.Count > 0 && o.Skills.All(covered.Contains) ? RepeatPenalty : 0)))
+        .OrderByDescending(o => o.Score).ThenBy(o => o.Item.Course.OpportunityId)
+        .ToList();
+      if (ranked.Count == 0) return (null, false);
+
+      var best = ranked[0];
+      if (!options.Variety.Enabled || request.Seed is not { } seed || best.Item.Status != PathwayStepStatus.NotStarted) return (best.Item, false);
+
+      var floor = best.Score - Math.Max(options.Variety.ScoreBand, 0);
+      var band = GradeBand(best.Item.Course.Grade);
+      var pick = ranked.Where(o => o.Score >= floor && o.Item.Status == PathwayStepStatus.NotStarted && GradeBand(o.Item.Course.Grade) <= band)
+        .OrderBy(o => SpreadKey(seed, o.Item.Course.OpportunityId)).ThenBy(o => o.Item.Course.OpportunityId)
+        .First().Item;
+
+      return (pick, !ReferenceEquals(pick, best.Item));
+    }
+
+    /// <summary>
+    /// 0 for A and B, 1 for ungraded, 2 for C and D: the spread never trades a top grade for an ungraded or weaker course, nor an
+    /// ungraded course for a weaker one.
+    /// </summary>
+    private static int GradeBand(string? grade) => grade?.Trim().ToUpperInvariant() switch
+    {
+      "A" or "B" => 0,
+      "C" or "D" => 2,
+      _ => 1
+    };
+
+    /// <summary>
+    /// A stable per-youth order: the first eight bytes of SHA-256 over the seed and the opportunity id.
+    /// </summary>
+    private static ulong SpreadKey(Guid seed, Guid opportunityId)
+    {
+      Span<byte> input = stackalloc byte[32];
+      seed.TryWriteBytes(input[..16]);
+      opportunityId.TryWriteBytes(input[16..]);
+      Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
+      SHA256.HashData(input, hash);
+      return BinaryPrimitives.ReadUInt64BigEndian(hash);
     }
 
     private static List<Scored> Candidates(PathwayCatalogue catalogue, PathwayStageOptions stage, int index, PathwayEngineRequest request, PathwayOptions options,
@@ -416,7 +536,11 @@ namespace Yoma.Core.Domain.Pathway.Services
 
       var difficulty = stage.Difficulties.Count > 0 && Same(stage.Difficulties[0], course.Difficulty) ? 2m
         : stage.Difficulties.Any(o => Same(o, course.Difficulty)) ? 1m : 0m;
-      if (request.Background.Level >= 2 && Same("Beginner", course.Difficulty) && stageIndex > 0) difficulty -= 1;
+      // a degree, or aiming at an experienced or manager role (PushDownBeginner), pushes Beginner courses past the first stage down one
+      // point (1.5 of score): enough to prefer an intermediate course of similar fit, not enough to drop a clearly better beginner one.
+      // The two do not add up. Internship and entry-level aims leave difficulty as it was.
+      var pushDown = request.Background.Level >= 2 || request.RoleLevel?.PushDownBeginner == true;
+      if (pushDown && Same("Beginner", course.Difficulty) && stageIndex > 0) difficulty -= 1;
 
       var hours = course.Hours ?? options.DefaultCourseHours;
       var maxHours = request.Hours.MaxCourseHours;
@@ -485,8 +609,10 @@ namespace Yoma.Core.Domain.Pathway.Services
       }
     }
 
+    /// <param name="jobsTarget">The level's jobs in plain words when the jobs shown are at the youth's level, for the last stage's
+    /// reasons; null otherwise.</param>
     private static PathwayCourse ToCourse(Scored item, PathwayStageOptions stage, PathwayStageOptions? next, int position, PathwayGoalOptions goal,
-      PathwayCatalogue catalogue, PathwayEngineRequest request, PathwayOutcomeSnapshot? outcomes)
+      PathwayCatalogue catalogue, PathwayEngineRequest request, PathwayOutcomeSnapshot? outcomes, string? jobsTarget = null)
     {
       var course = item.Course;
       var skills = item.Skills.Take(3).ToList();
@@ -505,7 +631,7 @@ namespace Yoma.Core.Domain.Pathway.Services
         Hours = course.Hours,
         URL = course.URL,
         SkillsAdded = skills,
-        Reason = Reason(item.Status, course.Type, skills, stage, next, position, goal),
+        Reason = Reason(item.Status, course.Type, skills, stage, next, position, goal, jobsTarget, item.Spread),
         Grade = course.Grade,
         GradeLabel = course.Grade == null ? null : course.GradeLabel,
         Status = item.Status,
@@ -517,12 +643,24 @@ namespace Yoma.Core.Domain.Pathway.Services
           ? [.. nextSteps.Select(o => new PathwayNextStep { OpportunityId = o.OpportunityId, Title = o.Title, Share = o.Share, Count = o.Count })]
           : [],
         DropOff = StepDropOff.Collecting(),
-        Locked = item.Locked
+        Locked = item.Locked,
+        VarietyPick = item.Spread
       };
     }
 
+    /// <summary>
+    /// One sentence on what the step adds and what it builds toward: the next stage, or for the last stage the jobs (at the youth's
+    /// level when they are). A spread pick adds a second short sentence saying so.
+    /// </summary>
     private static string Reason(PathwayStepStatus status, PathwayStepType type, List<string> skills, PathwayStageOptions stage, PathwayStageOptions? next, int position,
-      PathwayGoalOptions goal)
+      PathwayGoalOptions goal, string? jobsTarget, bool spread)
+    {
+      var reason = Sentence(status, type, skills, stage, next, position, goal, jobsTarget);
+      return spread ? $"{reason} {PathwayDefaults.VarietyNote}" : reason;
+    }
+
+    private static string Sentence(PathwayStepStatus status, PathwayStepType type, List<string> skills, PathwayStageOptions stage, PathwayStageOptions? next, int position,
+      PathwayGoalOptions goal, string? jobsTarget)
     {
       var what = skills.Count > 0 ? PathwayMatching.JoinList(skills) : $"the basics of {PathwayMatching.Lower(stage.Name)}";
       var practice = type != PathwayStepType.Learning;
@@ -533,10 +671,57 @@ namespace Yoma.Core.Domain.Pathway.Services
         PathwayStepStatus.InProgress => $"You have started this: finishing it gives you {what} for \"{stage.Name}\".",
         _ when practice && next == null => $"Puts {what} into practice, the kind of experience employers ask {PathwayMatching.Lower(goal.Label)} candidates about.",
         _ when practice => $"Puts {what} into practice in a real project before \"{next!.Name}\".",
+        _ when next == null && jobsTarget != null => $"Adds {what}, the kind of skill employers list for {PathwayMatching.Lower(goal.Label)} roles, ready for the {jobsTarget} below.",
         _ when next == null => $"Adds {what}, the kind of skill employers list for {PathwayMatching.Lower(goal.Label)} roles.",
         _ when position == 0 => $"Starts \"{stage.Name}\" with {what}, which \"{next.Name}\" builds on.",
         _ => $"Adds {what} to \"{stage.Name}\" before you move on to \"{next.Name}\"."
       };
+    }
+
+    /// <summary>
+    /// Why the stages come in this order, one short sentence each: foundations at the youth's pace first, then skills that build on the
+    /// stage before, practice that proves them on YoID, and last what employers check before the jobs.
+    /// </summary>
+    private static List<string> OrderExplanation(List<StagePlan> stages, PathwayEngineRequest request, string? jobsTarget)
+    {
+      var result = new List<string>(stages.Count);
+      for (var index = 0; index < stages.Count; index++)
+      {
+        var plan = stages[index];
+        var name = $"\"{plan.Stage.Name}\"";
+        var practice = !Types(plan.Stage).Contains(PathwayStepType.Learning);
+
+        string sentence;
+        if (index == 0)
+        {
+          var level = plan.Stage.Difficulties.FirstOrDefault(o => !string.IsNullOrWhiteSpace(o))?.Trim().ToLowerInvariant() ?? "short";
+          sentence = plan.Shortened
+            ? $"First, {name}: kept short, because you know some of it already."
+            : $"First, {name}: {level} courses that fit your {request.Hours.HoursPerWeek} hours a week.";
+        }
+        else if (index == stages.Count - 1)
+        {
+          sentence = jobsTarget != null
+            ? $"Last, {name}: what employers check before they hire, then apply to the {jobsTarget} below."
+            : $"Last, {name}: what employers check before they hire, then {PathwayMatching.Lower(DestinationLabel(request.Goal))}.";
+        }
+        else if (practice)
+        {
+          sentence = plan.FellBack
+            ? $"Then practise, {name}: courses stand in until an impact action fits."
+            : $"Then practise, {name}: an impact action that proves your skills on your YoID.";
+        }
+        else
+        {
+          sentence = plan.Shortened
+            ? $"Then {name}, kept short because you know some of it already."
+            : $"Then {name}: it builds on \"{stages[index - 1].Stage.Name}\" with the skills {PathwayMatching.Lower(request.Goal.Label)} jobs ask for.";
+        }
+
+        result.Add(sentence);
+      }
+
+      return result;
     }
 
     /// <summary>

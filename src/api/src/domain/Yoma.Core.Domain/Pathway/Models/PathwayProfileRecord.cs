@@ -19,6 +19,11 @@ namespace Yoma.Core.Domain.Pathway.Models
 
     public Guid? CountryId { get; set; }
 
+    /// <summary>
+    /// Null for profiles saved before the role level question.
+    /// </summary>
+    public PathwayRoleLevel? RoleLevel { get; set; }
+
     public DateTimeOffset DateCreated { get; set; }
 
     public DateTimeOffset DateModified { get; set; }

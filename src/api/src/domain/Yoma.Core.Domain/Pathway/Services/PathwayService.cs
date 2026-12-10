@@ -175,7 +175,8 @@ namespace Yoma.Core.Domain.Pathway.Services
           Background = request.Background,
           KnownSkillKeys = keys,
           HoursPerWeek = request.HoursPerWeek,
-          CountryId = request.CountryId
+          CountryId = request.CountryId,
+          RoleLevel = request.RoleLevel
         });
       }
       else
@@ -185,6 +186,9 @@ namespace Yoma.Core.Domain.Pathway.Services
         record.KnownSkillKeys = keys;
         record.HoursPerWeek = request.HoursPerWeek;
         record.CountryId = request.CountryId;
+        // every answer is saved in this one call (a PathFinder import sends them all at once); a save without the level (a client that
+        // does not know the question yet) keeps the one saved
+        record.RoleLevel = request.RoleLevel ?? record.RoleLevel;
         record = await _profileRepository.Update(record);
       }
 
@@ -222,7 +226,9 @@ namespace Yoma.Core.Domain.Pathway.Services
         Stages = result.Stages,
         Jobs = result.Jobs,
         StartLabel = PathwayEngine.StartLabel(request.Background, profile.CountryName),
-        DestinationLabel = PathwayEngine.DestinationLabel(goal)
+        DestinationLabel = PathwayEngine.DestinationLabel(goal),
+        JobsNote = result.JobsNote,
+        OrderExplanation = result.OrderExplanation
       };
 
       myYoma.Badges = await _badgeSource.ListForUser(user.Id, ToBadgePath(myYoma)) ?? [];
@@ -278,7 +284,11 @@ namespace Yoma.Core.Domain.Pathway.Services
         Statuses = activity.Statuses,
         Locked = await _stepStore.ListLocked(user.Id) ?? [],
         Swaps = await _stepStore.ListSwaps(user.Id) ?? [],
-        UsuallyNext = GetUsuallyNextOrEmpty(catalogue)
+        UsuallyNext = GetUsuallyNextOrEmpty(catalogue),
+        // null for a profile saved before the question, or a level no longer configured: no level filter
+        RoleLevel = record.RoleLevel.HasValue ? _options.RoleLevels.FirstOrDefault(o => o.Level == record.RoleLevel.Value) : null,
+        // the near-tie spread is seeded per youth, so their own path is stable and youth with the same answers differ
+        Seed = user.Id
       };
 
       return (record, goal, request, catalogue, outcomes, activity);
@@ -425,6 +435,7 @@ namespace Yoma.Core.Domain.Pathway.Services
         HoursPerWeek = record.HoursPerWeek,
         CountryId = record.CountryId,
         CountryName = record.CountryId.HasValue ? _countryService.GetByIdOrNull(record.CountryId.Value)?.Name : null,
+        RoleLevel = record.RoleLevel,
         DateCreated = record.DateCreated,
         DateModified = record.DateModified
       };

@@ -26,6 +26,11 @@ namespace Yoma.Core.Domain.Pathway.Models
     /// </summary>
     public const string PracticeRelatedNote = "These impact actions share skills or a category with the rest of your path.";
 
+    /// <summary>
+    /// Added to the reason of a course chosen by the near-tie spread (Pathway:Variety).
+    /// </summary>
+    public const string VarietyNote = "One of several equally good courses; we spread these so not everyone gets the same list.";
+
     private static readonly string[] JobSeeker = [UserGoalGetAJob];
     private static readonly string[] BusinessStarter = [UserGoalStartABusiness];
 
@@ -132,6 +137,39 @@ namespace Yoma.Core.Domain.Pathway.Models
       new() { HoursPerWeek = 10, Label = "10 or more hours a week", Description = "Longer, deeper courses", MaxCourseHours = 40 }
     ];
 
+    /// <summary>
+    /// Tuned against the 2,000 live job titles in the course-quality demo cache (2026-12-10): about half read as entry-level, a fifth as
+    /// experienced, a seventh as manager, under 1% as internships and a sixth as no level ("Teacher", "Chef"). Word boundaries on both
+    /// sides keep "Internal Auditor" out of internships and "Leadership" out of manager roles.
+    /// </summary>
+    public static List<PathwayRoleLevelOptions> RoleLevels() =>
+    [
+      new()
+      {
+        Level = PathwayRoleLevel.Internship, Label = "Internship or learnership", Description = "Learning on the job, often your first role",
+        Pattern = @"\b(interns?|internships?|learnerships?|apprentices?|apprenticeships?|nysc|industrial attachment)\b",
+        JobsLabel = "internships", MatchOrder = 0, PushDownBeginner = false
+      },
+      new()
+      {
+        Level = PathwayRoleLevel.EntryLevel, Label = "Entry-level or trainee", Description = "Junior, assistant or trainee roles",
+        Pattern = @"\b(trainees?|junior|assistants?|entry[- ]level|graduates?|team member|cashiers?|merchandisers?|attendants?|general worker|waiters?|waitress|packers?|pickers?|reliever|casual|clerks?|receptionists?|helpers?|representatives?|ambassadors?|agents?)\b",
+        JobsLabel = "entry-level roles", MatchOrder = 3, PushDownBeginner = false
+      },
+      new()
+      {
+        Level = PathwayRoleLevel.Associate, Label = "Experienced or associate", Description = "You have some work experience",
+        Pattern = @"\b(associates?|officers?|specialists?|co-?ordinators?|technicians?|executives?|analysts?|accountants?|engineers?|developers?|administrators?|consultants?|generalist|senior|experienced)\b",
+        JobsLabel = "experienced roles", MatchOrder = 2, PushDownBeginner = true
+      },
+      new()
+      {
+        Level = PathwayRoleLevel.Manager, Label = "Supervisor or manager", Description = "Leading people or a team",
+        Pattern = @"\b(managers?|supervisors?|lead|head|team leader|directors?|chief|superintendent)\b",
+        JobsLabel = "supervisor and manager roles", MatchOrder = 1, PushDownBeginner = true
+      }
+    ];
+
     public static List<string> Countries() => ["NG", "GH", "ZA"];
 
     public static Dictionary<string, decimal> GradeBonus() => new(StringComparer.OrdinalIgnoreCase) { ["A"] = 3, ["B"] = 2, ["C"] = 1, ["D"] = 0 };
@@ -149,6 +187,12 @@ namespace Yoma.Core.Domain.Pathway.Models
         KnownSkills = options.KnownSkills.Count > 0 ? options.KnownSkills : KnownSkills(),
         Backgrounds = options.Backgrounds.Count > 0 ? options.Backgrounds : Backgrounds(),
         Hours = options.Hours.Count > 0 ? options.Hours : Hours(),
+        RoleLevels = options.RoleLevels.Count > 0 ? options.RoleLevels : RoleLevels(),
+        Variety = new PathwayVarietyOptions
+        {
+          Enabled = options.Variety?.Enabled ?? true,
+          ScoreBand = Math.Max(options.Variety?.ScoreBand ?? 1.0m, 0)
+        },
         Countries = options.Countries.Count > 0 ? options.Countries : Countries(),
         MinimumGroupSize = Math.Max(options.MinimumGroupSize, 1),
         DemoDataNote = string.IsNullOrWhiteSpace(options.DemoDataNote) ? null : options.DemoDataNote.Trim(),

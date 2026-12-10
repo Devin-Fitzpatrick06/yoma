@@ -24,6 +24,16 @@ namespace Yoma.Core.Domain.Pathway.Models
     public List<PathwayHoursOptions> Hours { get; set; } = [];
 
     /// <summary>
+    /// The "What level of role are you aiming for?" options, in question order, and how a job title is read as each level.
+    /// </summary>
+    public List<PathwayRoleLevelOptions> RoleLevels { get; set; } = [];
+
+    /// <summary>
+    /// The near-tie spread: youth with the same answers get different, equally good courses.
+    /// </summary>
+    public PathwayVarietyOptions Variety { get; set; } = new();
+
+    /// <summary>
     /// ISO alpha-2 codes offered by the "where do you want to work" question, in order. "Anywhere" is always offered last.
     /// </summary>
     public List<string> Countries { get; set; } = [];
@@ -185,6 +195,51 @@ namespace Yoma.Core.Domain.Pathway.Models
     /// 0 new, 1 some study, 2 degree. At 2, Beginner courses past the first stage score lower.
     /// </summary>
     public int Level { get; set; }
+  }
+
+  public class PathwayRoleLevelOptions
+  {
+    public PathwayRoleLevel Level { get; set; }
+
+    public string Label { get; set; } = null!;
+
+    public string Description { get; set; } = null!;
+
+    /// <summary>
+    /// Case-insensitive regular expression over Job opportunity titles: a title it matches reads as this level.
+    /// </summary>
+    public string Pattern { get; set; } = null!;
+
+    /// <summary>
+    /// The jobs at this level in plain words, used in notes and reasons, for example "internships" or "entry-level roles".
+    /// </summary>
+    public string JobsLabel { get; set; } = null!;
+
+    /// <summary>
+    /// Lower is checked first: a title reads as the first level, in this order, whose pattern matches. The defaults check internship,
+    /// then manager, experienced and entry-level, so "Graduate Intern" is an internship and "Assistant Manager" a manager role.
+    /// </summary>
+    public int MatchOrder { get; set; }
+
+    /// <summary>
+    /// Beginner courses past the first stage score lower, as for a degree background: someone aiming at an experienced or manager role
+    /// is not sent back to beginner material in every stage. The push is the same one point either way; it does not add up.
+    /// </summary>
+    public bool PushDownBeginner { get; set; }
+  }
+
+  public class PathwayVarietyOptions
+  {
+    /// <summary>
+    /// False breaks every tie by opportunity id, so youth with the same answers get the same path (the behaviour before the spread).
+    /// </summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>
+    /// Candidates scoring within this many points of the best remaining one are equally good, and one of them is chosen by a stable
+    /// per-youth hash. Never one in a worse grade band than the best.
+    /// </summary>
+    public decimal ScoreBand { get; set; } = 1.0m;
   }
 
   public class PathwayHoursOptions

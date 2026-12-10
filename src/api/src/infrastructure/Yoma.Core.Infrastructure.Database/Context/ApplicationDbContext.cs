@@ -543,6 +543,7 @@ namespace Yoma.Core.Infrastructure.Database.Context
       builder.Entity<Pathway.Entities.PathwayProfile>(entity =>
       {
         entity.Property(o => o.Background).HasConversion<string>().HasColumnType("varchar(20)");
+        entity.Property(o => o.RoleLevel).HasConversion<string>().HasColumnType("varchar(20)");
 
         entity.HasOne(o => o.User).WithMany().HasForeignKey(o => o.UserId).OnDelete(DeleteBehavior.NoAction);
         entity.HasOne(o => o.Country).WithMany().HasForeignKey(o => o.CountryId).OnDelete(DeleteBehavior.NoAction);

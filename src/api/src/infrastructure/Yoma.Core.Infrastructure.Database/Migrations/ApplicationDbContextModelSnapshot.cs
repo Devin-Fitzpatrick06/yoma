@@ -2855,6 +2855,9 @@ namespace Yoma.Core.Infrastructure.Database.Migrations
             .IsRequired()
             .HasColumnType("jsonb");
 
+          b.Property<string>("RoleLevel")
+            .HasColumnType("varchar(20)");
+
           b.Property<Guid>("UserId")
             .HasColumnType("uuid");
 

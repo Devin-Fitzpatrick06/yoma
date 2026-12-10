@@ -33,13 +33,13 @@ namespace Yoma.Core.Test.Pathway
       Assert.Null(answers.SuggestedGoalKey);
 
       var questions = Questions(answers);
-      Assert.Equal(5, questions.Questions.Count);
+      Assert.Equal(6, questions.Questions.Count);
       Assert.Empty(questions.AnsweredFromPreferences);
       Assert.Empty(Questions(null).AnsweredFromPreferences);
     }
 
     [Fact]
-    public void Read_FullPreferences_LeaveAtMostTwoQuestions()
+    public void Read_FullPreferences_LeaveAtMostThreeQuestions()
     {
       var answers = PathwayPreferences.Read(Input("Get a job", 12, ["AI, Data and Analytics"], ["Microsoft Excel", "Teamwork"], Nigeria), Options);
 
@@ -50,7 +50,8 @@ namespace Yoma.Core.Test.Pathway
       Assert.Equal(Nigeria, answers.CountryId);
 
       var questions = Questions(answers);
-      Assert.Equal([PathwayQuestionId.Goal, PathwayQuestionId.Background], questions.Questions.Select(o => o.Id));
+      // the role level is never in Yoma's preferences, so it is always asked
+      Assert.Equal([PathwayQuestionId.Goal, PathwayQuestionId.Background, PathwayQuestionId.RoleLevel], questions.Questions.Select(o => o.Id));
       Assert.Equal([PathwayQuestionId.KnownSkills, PathwayQuestionId.HoursPerWeek, PathwayQuestionId.Country], questions.AnsweredFromPreferences);
 
       // the suggested career is pre-selected: listed first and named in the hint, not skipped

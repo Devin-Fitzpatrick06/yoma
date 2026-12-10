@@ -29,6 +29,7 @@ namespace Yoma.Core.Infrastructure.Database.Pathway.Repositories
         KnownSkillKeys = Deserialize(entity.KnownSkillKeys),
         HoursPerWeek = entity.HoursPerWeek,
         CountryId = entity.CountryId,
+        RoleLevel = entity.RoleLevel,
         DateCreated = entity.DateCreated,
         DateModified = entity.DateModified
       });
@@ -92,6 +93,7 @@ namespace Yoma.Core.Infrastructure.Database.Pathway.Repositories
       entity.KnownSkillKeys = JsonSerializer.Serialize(item.KnownSkillKeys ?? []);
       entity.HoursPerWeek = item.HoursPerWeek;
       entity.CountryId = item.CountryId;
+      entity.RoleLevel = item.RoleLevel;
       entity.DateModified = item.DateModified;
     }
 
