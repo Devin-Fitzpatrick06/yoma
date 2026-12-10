@@ -17,12 +17,23 @@
 //   POST /pathway/me/events          User  body PathwayStepEventRequest -> 204 (drop-off collection, W5)
 //   GET  /pathway/health             Admin -> PathwayHealth
 //   GET  /pathway/yoid/me            User  -> MyPathSummary (the YoID page's "My path" card)
+// Final sprint (same switch): GET /pathway/questions adds the "roleLevel" question (after background);
+//   PUT /pathway/me/profile takes every answer in one call, roleLevel included (optional: omitted keeps
+//   the saved level); GET /pathway/me adds jobsNote, orderExplanation, each job's roleLevel and each
+//   course's varietyPick.
 
 export type PathwayBackground =
   | "InSchool"
   | "FinishedSchool"
   | "SomeStudy"
   | "Degree";
+
+// The level of role the youth is aiming for. The roleLevel question's option keys are these names.
+export type PathwayRoleLevel =
+  | "Internship"
+  | "EntryLevel"
+  | "Associate"
+  | "Manager";
 
 export interface PathwayOption {
   key: string;
@@ -31,7 +42,13 @@ export interface PathwayOption {
 }
 
 export interface PathwayQuestion {
-  id: "goal" | "background" | "knownSkills" | "hoursPerWeek" | "country";
+  id:
+    | "goal"
+    | "background"
+    | "roleLevel"
+    | "knownSkills"
+    | "hoursPerWeek"
+    | "country";
   title: string;
   hint: string;
   multiSelect: boolean;
@@ -50,6 +67,9 @@ export interface PathwayProfileRequest {
   knownSkillKeys: string[];
   hoursPerWeek: number; // 2 | 5 | 10; the question's option keys are "2", "5", "10"
   countryId: string | null; // null = anywhere; the country question's "anywhere" option has key "anywhere", others the country id
+  // final sprint: null = not answered (profiles saved before the question): jobs are not filtered by level.
+  // Optional on save: omitting it, or sending null, keeps the level already saved.
+  roleLevel?: PathwayRoleLevel | null;
 }
 
 export interface PathwayProfile extends PathwayProfileRequest {
@@ -114,6 +134,8 @@ export interface PathwayCourse {
   usuallyNext: PathwayNextStep[]; // empty below the minimum group size
   dropOff: StepDropOff;
   locked: boolean; // pinned by the youth; kept when the path is rebuilt
+  // final sprint
+  varietyPick: boolean; // chosen among equally good courses by a per-youth spread; its reason says so
 }
 
 export type PathwayStepEventType =
@@ -157,6 +179,7 @@ export interface PathwayJob {
   title: string;
   organizationName: string;
   countries: string[];
+  roleLevel: PathwayRoleLevel | null; // the level the title reads as; null when it says nothing about level
 }
 
 export interface YoIdSummary {
@@ -221,4 +244,9 @@ export interface MyYoma {
   // iteration 4
   startLabel: string; // the map's start, e.g. "Finished school · Nigeria"
   destinationLabel: string; // the map's end, e.g. "Your first digital marketing job"
+  // final sprint
+  // Set when no job at the youth's level fits the goal and other levels are shown, e.g.
+  // "No internships match this goal right now, so these are entry-level roles and other roles."; null otherwise.
+  jobsNote: string | null;
+  orderExplanation: string[]; // one short sentence per stage, in stage order: why the path runs in this order
 }
