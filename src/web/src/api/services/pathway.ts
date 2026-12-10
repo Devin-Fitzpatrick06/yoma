@@ -35,9 +35,14 @@ const normaliseOption = (option: RawPathwayOption): PathwayOption => ({
 });
 
 /** The onboarding questions and their options (anonymous). */
-export const getPathwayQuestions = async (): Promise<PathwayQuestions> => {
+/** `all`: include the questions Yoma's preferences already answer (to map an imported PathFinder plan). */
+export const getPathwayQuestions = async (
+  all = false,
+): Promise<PathwayQuestions> => {
   const instance = await ApiClient;
-  const { data } = await instance.get<PathwayQuestions>("/pathway/questions");
+  const { data } = await instance.get<PathwayQuestions>(
+    all ? "/pathway/questions?all=true" : "/pathway/questions",
+  );
   return {
     questions: (data?.questions ?? []).map((question) => ({
       ...question,

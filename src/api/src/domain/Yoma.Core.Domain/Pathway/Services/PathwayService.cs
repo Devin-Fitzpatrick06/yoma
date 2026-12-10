@@ -124,14 +124,16 @@ namespace Yoma.Core.Domain.Pathway.Services
     #endregion
 
     #region Public Members
-    public PathwayQuestions GetQuestions()
+    /// <param name="includeAnswered">True: every question, even those Yoma's preferences already answer (an import such as a linked
+    /// PathFinder plan needs their options to map its answers onto).</param>
+    public PathwayQuestions GetQuestions(bool includeAnswered = false)
     {
       var countries = _options.Countries.Select(o => _countryService.GetByCodeAlpha2OrNull(o)).Where(o => o != null).Select(o => o!).ToList();
 
       // signed in and not set up yet: leave out what Yoma's preferences already answer
       PathwayPreferenceAnswers? answers = null;
       var user = GetUserOrNull();
-      if (user != null && GetRecordOrNull(user.Id) == null) answers = ReadPreferencesOrNull(user);
+      if (!includeAnswered && user != null && GetRecordOrNull(user.Id) == null) answers = ReadPreferencesOrNull(user);
 
       return PathwayQuestionBuilder.Build(_options, countries, answers);
     }

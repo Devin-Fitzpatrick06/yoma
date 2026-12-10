@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { FaChevronDown } from "react-icons/fa";
 import type { MyYoma } from "~/api/models/pathway";
 import { orderExplanation } from "~/lib/pathwayOrder";
@@ -16,11 +16,16 @@ const WhyThisOrder: React.FC<{
   myYoma: Pick<MyYoma, "stages" | "orderExplanation">;
 }> = ({ myYoma }) => {
   const [open, setOpen] = useState(true);
+  // runs once even though React's dev mode runs effects twice: a second run would see this visit's own
+  // mark and close the card straight away
+  const checked = useRef(false);
   const panelId = useId();
   const { items } = orderExplanation(myYoma);
 
   // open by default the first time; afterwards it starts closed
   useEffect(() => {
+    if (checked.current) return;
+    checked.current = true;
     try {
       if (window.localStorage.getItem(WHY_ORDER_SEEN_KEY)) setOpen(false);
       else window.localStorage.setItem(WHY_ORDER_SEEN_KEY, "1");

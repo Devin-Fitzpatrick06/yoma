@@ -103,7 +103,7 @@ const MyYomaSignedIn: React.FC = () => {
 
   const questionsQuery = useQuery({
     queryKey: [...PATHWAY_KEY, "questions"],
-    queryFn: getPathwayQuestions,
+    queryFn: () => getPathwayQuestions(),
     staleTime: Infinity,
     enabled: inFlow,
   });

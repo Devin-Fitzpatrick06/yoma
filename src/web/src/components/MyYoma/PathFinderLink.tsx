@@ -1,7 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { FaWhatsapp } from "react-icons/fa";
 import { IoChatbubblesOutline, IoInformationCircle } from "react-icons/io5";
 import type { PathwayQuestion } from "~/api/models/pathway";
+import { getPathwayQuestions } from "~/api/services/pathway";
 import { BTN_PRIMARY, BTN_SECONDARY } from "~/components/Common/buttonStyles";
 import {
   FROM_PATHFINDER,
@@ -79,12 +81,13 @@ const PathFinderLink: React.FC<{
   const hintId = useId();
   const errorId = useId();
 
-  useEffect(
-    () => () => {
+  // set on every mount: React's dev mode mounts twice, and a ref left false would drop the lookup's result
+  useEffect(() => {
+    live.current = true;
+    return () => {
       live.current = false;
-    },
-    [],
-  );
+    };
+  }, []);
 
   // focus the new step's heading so screen readers follow (not on first load)
   useEffect(() => {
@@ -95,7 +98,21 @@ const PathFinderLink: React.FC<{
     if (step !== "looking") headingRef.current?.focus();
   }, [step]);
 
-  const result = plan ? pathFinderImport(plan, questions, baseAnswers) : null;
+  // the full question list: the API hides questions Yoma's preferences answer, but the plan's skills
+  // and hours need their options to map onto (and then win over those preferences)
+  const { data: allQuestions } = useQuery({
+    queryKey: ["Pathway", "Questions", "all"],
+    queryFn: () => getPathwayQuestions(true),
+    enabled: step !== "choice",
+    staleTime: Infinity,
+    retry: false,
+  });
+  const importQuestions = allQuestions?.questions.length
+    ? allQuestions.questions
+    : questions;
+  const result = plan
+    ? pathFinderImport(plan, importQuestions, baseAnswers)
+    : null;
 
   const onFind = (event: React.FormEvent) => {
     event.preventDefault();

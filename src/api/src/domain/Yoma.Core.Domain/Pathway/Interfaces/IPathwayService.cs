@@ -8,7 +8,7 @@ namespace Yoma.Core.Domain.Pathway.Interfaces
     /// The onboarding questions, from configuration. For a signed-in youth who has not set up My Yoma, the questions Yoma's own
     /// preferences answer are left out and listed in AnsweredFromPreferences.
     /// </summary>
-    PathwayQuestions GetQuestions();
+    PathwayQuestions GetQuestions(bool includeAnswered = false);
 
     /// <summary>
     /// The signed-in youth's answers. Throws EntityNotFoundException (404) when they have not onboarded.

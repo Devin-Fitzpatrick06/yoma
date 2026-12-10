@@ -37,15 +37,15 @@ namespace Yoma.Core.Api.Controllers
 
     #region Public Members
     #region Anonymous Actions
-    [SwaggerOperation(Summary = "Get the My Yoma onboarding questions (Anonymous)")]
+    [SwaggerOperation(Summary = "Get the My Yoma onboarding questions; all=true includes the ones Yoma's preferences already answer, e.g. to map an imported PathFinder plan (Anonymous)")]
     [HttpGet("questions")]
     [ProducesResponseType(typeof(PathwayQuestions), (int)HttpStatusCode.OK)]
     [AllowAnonymous]
-    public IActionResult GetQuestions()
+    public IActionResult GetQuestions([FromQuery] bool all = false)
     {
       if (_logger.IsEnabled(LogLevel.Information)) _logger.LogInformation("Handling request {requestName}", nameof(GetQuestions));
 
-      var result = _pathwayService.GetQuestions();
+      var result = _pathwayService.GetQuestions(all);
 
       if (_logger.IsEnabled(LogLevel.Information)) _logger.LogInformation("Request {requestName} handled", nameof(GetQuestions));
 

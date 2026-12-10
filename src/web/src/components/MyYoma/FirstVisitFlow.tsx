@@ -301,13 +301,16 @@ const FirstVisitFlow: React.FC<{
     window.scrollTo({ top: 0 });
   }, [phase]);
 
-  const submit = (request: PathwayProfileRequest) => {
+  // `from` is the import being used: passed in when saving in the same click that chose it, before
+  // the `imported` state has updated
+  const submit = (
+    request: PathwayProfileRequest,
+    from: PathFinderImport | null = imported,
+  ) => {
     setPhase("building");
     // answers imported from PathFinder were chosen on purpose: Yoma's preferences must not replace them
     onSubmit(
-      imported
-        ? { ...request, explicitAnswers: [...imported.covered] }
-        : request,
+      from ? { ...request, explicitAnswers: [...from.covered] } : request,
     );
   };
 
@@ -351,7 +354,7 @@ const FirstVisitFlow: React.FC<{
         ),
       );
       if (request) {
-        submit(request);
+        submit(request, result);
         return;
       }
       setImportMode("all");
