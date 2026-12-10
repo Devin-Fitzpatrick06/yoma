@@ -397,6 +397,15 @@ if [ "$JOURNEY" = true ]; then
   journey_summary="$(in_runner node /demo/seed/assess-journey.mjs 2>"$LOG_DIR/assess-journey.log")" || journey_ok=$?
 fi
 
+# ---- Path insights ----
+# Synthetic, labelled My Yoma step events for the 50 demo learners, so the admin Path insights page shows a funnel. The script
+# replaces the demo learners' step events, so it runs on every start, saved database or not. See seed/generate-insights-sql.mjs.
+if [ "$(sql -At -c "SELECT to_regclass('\"Pathway\".\"StepEvent\"') IS NOT NULL")" = "t" ]; then
+  current_step="adding the synthetic path insights"
+  step "Adding the demo learners' synthetic My Yoma step events, for Path insights"
+  in_runner node /demo/seed/generate-insights-sql.mjs 2>>"$LOG_DIR/seed.log" | sql >"$LOG_DIR/seed-insights.log" 2>&1
+fi
+
 # ---- Ziqi's AI ----
 # Every check above ran without the AI, so the start takes the same time with it and the saved database stays the
 # same. Now the API restarts with the chosen model, for "Run AI check" on the reviewer card and ./ai-smoke.sh.
@@ -451,6 +460,7 @@ printf ' Course Quality demo is running (took %dm %02ds)\n' $((SECONDS / 60)) $(
 printf '=========================================================\n\n'
 printf '  Learner, course list:  %s/opportunities\n' "$web"
 printf '  Reviewer queue:        %s/admin/course-quality\n' "$web"
+printf '  Path insights:         %s/admin/course-quality/insights\n' "$web"
 printf '  Partner fix notes:     %s/organisations/%s/course-quality\n' "$web" "$ORG_ID"
 printf '  Named learner cards:   %s/opportunities/c0a7e000-0000-4000-8000-000000000101  (101 to 108)\n' "$web"
 printf '\nZiqi iteration 4 (switches on in this demo only, off in production):\n'
